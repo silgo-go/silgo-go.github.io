@@ -13829,6 +13829,36 @@ window.dispatchEvent(new Event("fb-ready"));
 #v3cont .go{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center}
 #v3cont .go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #v3cont:active{transform:scale(.985)}
+/* 종목 고르기: 분야별로 묶고, 카드는 한 줄짜리로 작게 */
+#v3cf{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}#v3cf::-webkit-scrollbar{display:none}
+#v3cf .chip{flex:none;white-space:nowrap;padding:7px 12px;font-size:13px}
+#v3cf .chip small{opacity:.7;margin-left:3px;font-variant-numeric:tabular-nums}
+.certs.v3g{gap:6px;grid-template-columns:1fr}
+.certs.v3g .v3cg{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;margin:8px 2px -2px;font-size:13px;font-weight:700;color:var(--fg)}
+.certs.v3g .v3cg:first-child{margin-top:0}.certs.v3g .v3cg small{font-weight:500;color:var(--muted);font-size:12px}
+.certs.v3g .cert{display:grid;grid-template-columns:36px 1fr;column-gap:11px;row-gap:0;align-items:center;padding:8px 12px;min-height:56px}
+.certs.v3g .cert .ci{grid-row:1/3;width:36px;height:36px;border-radius:10px}.certs.v3g .cert .ci svg{width:20px;height:20px}
+.certs.v3g .cert b{align-self:end;font-size:15px;line-height:1.3;padding-right:34px;letter-spacing:-.03em}.certs.v3g .cert[data-k="lathe"] b,.certs.v3g .cert[data-k="mill"] b{font-size:15px;letter-spacing:-.03em}
+.certs.v3g .cert>span:not(.ci){align-self:start;font-size:12px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:34px}
+.certs.v3g .cert .v3rg{right:12px;top:50%;margin-top:-13px;width:26px;height:26px}
+.certs.v3g .cert[hidden],.certs.v3g .v3cg[hidden]{display:none!important}
+.certs.v3cgfx>:not([hidden]){animation:v3up .35s cubic-bezier(.22,.9,.3,1) both;animation-delay:calc(.02s * var(--i,0))}
+.v3in>.certs .v3cg{animation:v3up .5s cubic-bezier(.22,.9,.3,1) both;animation-delay:calc(.08s + .045s * var(--i,0))}
+@media (min-width:480px){.certs.v3g{grid-template-columns:1fr 1fr}}@media (min-width:760px){.certs.v3g{grid-template-columns:1fr 1fr 1fr}}
+/* PC (가로 1100px 이상): 첫 화면은 왼쪽 소개·일정, 오른쪽 종목 목록 / 종목 화면은 넓게 한 칸 */
+@media (min-width:1100px){
+ html:not(.v3det) .wrap{display:block;max-width:1320px}
+ html:not(.v3det) .wrap>*{margin:0 0 14px}
+ html:not(.v3det) .wrap>.hero,html:not(.v3det) .wrap>#about,html:not(.v3det) .wrap>#exs,html:not(.v3det) .wrap>#pil,html:not(.v3det) .wrap>#shr,html:not(.v3det) .wrap>#fbk{float:left;clear:left;width:360px}
+ html:not(.v3det) .wrap>#v3cf,html:not(.v3det) .wrap>#v3cont,html:not(.v3det) .wrap>.certs{float:right;clear:right;width:calc(100% - 388px)}
+ html:not(.v3det) .wrap>.foot{clear:both}
+ html:not(.v3det) .wrap::after{content:"";display:block;clear:both}
+ html:not(.v3det) #v3cf{flex-wrap:wrap;overflow:visible}
+ html:not(.v3det) .certs.v3g{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+ html.v3det .wrap{max-width:1240px;grid-template-columns:minmax(0,1fr);grid-template-areas:"dh" "tabs" "panel";grid-template-rows:auto auto 1fr;row-gap:12px}
+ html.v3det .wrap>#v3dh{grid-area:dh}html.v3det .wrap>.tabs{grid-area:tabs}html.v3det .wrap>#panel{grid-area:panel}
+ html.v3det #v3dh .tt b{font-size:22px}
+}
 /* 새 공지 띠 */
 #v3nt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:color-mix(in srgb,var(--accent) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:14px;padding:10px 12px;color:var(--fg);animation:v3ntin .5s cubic-bezier(.22,.9,.3,1) both}
 #v3nt .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center}
@@ -13929,7 +13959,24 @@ const ntBar=()=>{const w=document.querySelector(".wrap"),hero=document.querySele
   e.innerHTML=`<span class="ic"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l6 4V6L6 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="tx"><small>새 공지${L.length>1?` · ${L.length}개`:""}</small><b>${esc(n.title||"공지")}</b></span><span class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>`;
   e.onclick=()=>ntOpen(n)};
 if(typeof renderAcct==="function"){const ra=renderAcct;window.renderAcct=function(){const o=ra.apply(this,arguments);try{ntBar()}catch(e){}return o}}
-const homeFx=()=>{try{cont();rings();ntBar()}catch(e){}};
+/* 종목 분야별 정리 */
+const CG=[["plc","PLC·자동화",["ladder","auto","smart","smarti","eqm","semi"]],["ee","전기·전자",["elec","elex","emb"]],["mc","기계 가공",["lathe","mill"]],["ag","농기계",["farm"]]];
+let cgBusy=false,cgSel="all";try{cgSel=localStorage.getItem("v3cg")||"all"}catch(e){}
+const cgFilter=()=>{const cs=document.getElementById("certs");if(!cs)return;cs.querySelectorAll("[data-cg]").forEach(x=>{x.hidden=cgSel!=="all"&&x.dataset.cg!==cgSel});
+  const f=document.getElementById("v3cf");if(f)f.querySelectorAll("[data-cgf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cgf===cgSel)))};
+const cgroup=()=>{const cs=document.getElementById("certs");if(!cs||cgBusy)return;const cards=[...cs.querySelectorAll(".cert[data-k]")];if(!cards.length)return;
+  const known=new Set(CG.flatMap(g=>g[2])),rest=cards.filter(c=>!known.has(c.dataset.k)).map(c=>c.dataset.k),G=CG.map(g=>[...g]);if(rest.length)G.push(["etc","기타",rest]);
+  const order=[];G.forEach(([id,nm,ks])=>{const cc=ks.map(k=>cards.find(c=>c.dataset.k===k)).filter(Boolean);if(!cc.length)return;order.push({id,nm,cc})});
+  const sig=order.map(g=>g.id+":"+g.cc.map(c=>c.dataset.k).join()).join("|");
+  if(cs.dataset.cgsig!==sig||!cs.querySelector(".v3cg")){cgBusy=true;cs.classList.add("v3g");cs.querySelectorAll(".v3cg").forEach(x=>x.remove());
+    order.forEach(g=>{const h=document.createElement("div");h.className="v3cg";h.dataset.cg=g.id;h.innerHTML=`${g.nm}<small>${g.cc.length}</small>`;cs.appendChild(h);g.cc.forEach(c=>{c.dataset.cg=g.id;cs.appendChild(c)})});
+    cs.dataset.cgsig=sig;cgBusy=false}
+  let f=document.getElementById("v3cf");if(!f){f=document.createElement("div");f.id="v3cf";f.setAttribute("role","group");f.setAttribute("aria-label","분야");cs.parentNode.insertBefore(f,cs)}
+  const fs="all|"+order.map(g=>g.id+g.cc.length).join();if(f.dataset.sig!==fs){f.dataset.sig=fs;
+    f.innerHTML=[["all","전체",cards.length],...order.map(g=>[g.id,g.nm,g.cc.length])].map(([id,nm,n])=>`<button class="chip" type="button" data-cgf="${id}" aria-pressed="${id===cgSel}">${nm}<small>${n}</small></button>`).join("");
+    f.querySelectorAll("[data-cgf]").forEach(b=>b.onclick=()=>{cgSel=b.dataset.cgf;try{localStorage.setItem("v3cg",cgSel)}catch(e){}cgFilter();const c2=document.getElementById("certs");if(c2){c2.classList.remove("v3cgfx");void c2.offsetWidth;c2.classList.add("v3cgfx")}})}
+  if(cgSel!=="all"&&!order.some(g=>g.id===cgSel))cgSel="all";cgFilter()};
+const homeFx=()=>{try{cgroup();cont();rings();ntBar()}catch(e){}};
 const dhead=()=>{let h=document.getElementById("v3dh");const tb=document.getElementById("tabs");if(!tb)return;if(!h){h=document.createElement("div");h.id="v3dh";tb.parentNode.insertBefore(h,tb)}
   const c=document.querySelector('.cert[aria-pressed="true"]');if(!c)return;const ci=c.querySelector(".ci"),nm=c.querySelector("b"),sb=c.querySelector("span:not(.ci)");
   h.style.cssText=c.getAttribute("style")||"";h.style.removeProperty("view-transition-name");
@@ -13957,7 +14004,7 @@ const hide=()=>{const lg=document.getElementById("v3lg"),t=document.querySelecto
   setTimeout(()=>{const c=cov();if(c)de.classList.remove("v3pre");else enter();was=c},fly?120:200);setTimeout(()=>sp.remove(),fly?800:500)};
 const go=()=>{icons();const h=document.querySelector(".hero");if(h)new MutationObserver(icons).observe(h,{childList:true,subtree:true});
   if(seen){sp.remove();watch()}else setTimeout(hide,1350);setInterval(watch,250);
-  const c=document.getElementById("certs");if(c)new MutationObserver(()=>{tagC();if(!isDet())homeFx()}).observe(c,{childList:true});homeFx();setInterval(()=>{if(!isDet()&&!document.hidden)homeFx()},30000);
+  const c=document.getElementById("certs");if(c)new MutationObserver(()=>{if(cgBusy)return;cgroup();tagC();if(!isDet())homeFx()}).observe(c,{childList:true});homeFx();setInterval(()=>{if(!isDet()&&!document.hidden)homeFx()},30000);
   const p=document.getElementById("panel");const kick=()=>requestAnimationFrame(()=>{if(!p)return;p.classList.remove("v3pf");void p.offsetWidth;p.classList.add("v3pf")});
   ["tabs","certs"].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener("click",ev=>{if(ev.target.closest(".tab,.cert"))kick()})});
   const cs=document.getElementById("certs");if(cs){cs.addEventListener("click",ev=>{const c=ev.target.closest(".cert");if(!c||isDet()||!VT())return;ev.stopPropagation();ev.preventDefault();openCard(c)},true);cs.addEventListener("click",selFx);cs.addEventListener("click",ev=>{if(ev.target.closest(".cert"))setTimeout(inDet,0)})}
