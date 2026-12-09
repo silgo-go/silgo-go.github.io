@@ -7668,7 +7668,7 @@ async function openSchool(){if(!AUTH||AUTH.view||!FBU||$("#schm"))return;const F
 /* ---------- 회원 관리 (관리자만) ---------- */
 function openAdmin(){
   if(!AUTH||!AUTH.owner)return;const F=window.FB,d=document.createElement("div");d.className="patm";d.id="adm";
-  d.innerHTML=`<div class="wsbar"><button class="btn pri" id="admx">닫기</button><b>회원 관리</b><button class="btn" id="admdash">📊 대시보드</button><span class="sub" id="admn"></span></div>
+  d.innerHTML=`<div class="wsbar"><button class="btn pri" id="admx">닫기</button><b>회원 관리</b><button class="btn" id="admdash">📊 대시보드</button><button class="btn" id="admnt">📢 공지 올리기</button><span class="sub" id="admn"></span></div>
     <p class="sub" style="margin:0">가입한 사람이 전부 보여요. 👀로 친구 화면을 그대로 열어서 보고 고칠 수 있고, ✉로 메시지(과제)를 보낼 수 있어요. 차단하면 로그인해도 앱을 못 써요.</p>
     <div class="row" id="admgrp"></div><div class="row" id="admflt"></div><div id="admallbox"></div>
     <div id="admlist" class="admlist"><p class="sub">불러오는 중...</p></div>`;
@@ -7717,7 +7717,7 @@ function openAdmin(){
       try{await F.deleteDoc(F.doc(F.db,"users",id,"app","state"));await F.updateDoc(F.doc(F.db,"users",id),{stats:{}})}catch(e){}draw()});
   };
   ADM_UN.push(F.onSnapshot(F.collection(F.db,"users"),q=>{mem=q.docs.map(x=>({id:x.id,...x.data()}));const ae=document.activeElement;if(ae&&(ae.id==="admtx"||(ae.closest&&ae.closest("#admedit")))){pend=true;return}draw()},()=>{const L=$("#admlist");if(L)L.innerHTML=`<p class="empty">회원 목록을 못 불러왔어요. 관리자 등록이 됐는지 확인해 주세요.</p>`}));
-  $("#admx").onclick=closeAdmin;$("#admdash").onclick=()=>openDash();
+  $("#admx").onclick=closeAdmin;$("#admdash").onclick=()=>openDash();$("#admnt").onclick=()=>ntCompose(()=>mem);
 }
 /* ---------- 관리자: 친구 계정 보기·고치기 / 메시지 ---------- */
 let VIEWDIRTY=false,VIEWMSG="",MSG_UN=null,MSGS=[];
@@ -7746,13 +7746,32 @@ function startMsgs(){if(MSG_UN){try{MSG_UN()}catch(e){}}MSG_UN=null;MSGS=[];if(!
 function stopMsgs(){if(MSG_UN){try{MSG_UN()}catch(e){}}MSG_UN=null;MSGS=[]}
 function openMsgs(){const F=window.FB,d=document.createElement("div");d.className="patm";d.id="msgm";const L=MSGS.slice().sort((a,b)=>b.at-a.at);
   d.innerHTML=`<div class="wsbar"><button class="btn pri" id="msgx">닫기</button><b>📬 받은 메시지</b></div>
-    <div class="admlist">${L.length?L.map(m=>`<div class="admrow" style="display:block"><div class="sub" style="font-size:12px">${esc(m.from||"관리자")} · ${fmtDate(m.at)}${m.read?"":` <span class="badge">새 메시지</span>`}</div><div style="white-space:pre-wrap;margin-top:6px;font-size:15px">${esc(m.text)}</div></div>`).join(""):`<p class="empty">받은 메시지가 없어요.</p>`}</div>`;
+    <div class="admlist">${L.length?L.map(m=>`<div class="admrow" style="display:block"><div class="sub" style="font-size:12px">${esc(m.from||"관리자")} · ${fmtDate(m.at)}${m.read?"":` <span class="badge">새 메시지</span>`}</div>${m.kind==="notice"?`<b style="display:block;margin-top:6px;font-size:16px">📢 ${esc(m.title||"공지")}</b>`:""}<div style="white-space:pre-wrap;margin-top:6px;font-size:15px">${esc(m.text)}</div></div>`).join(""):`<p class="empty">받은 메시지가 없어요.</p>`}</div>`;
   document.body.appendChild(d);document.body.style.overflow="hidden";
   $("#msgx").onclick=()=>{d.remove();document.body.style.overflow=""};
   if(MSGS.some(m=>!m.read))F.setDoc(F.doc(F.db,"users",FBU.uid,"app","msgs"),{list:MSGS.map(m=>({...m,read:true}))}).catch(()=>{})}
-async function sendMsg(uid,text){const F=window.FB,ref=F.doc(F.db,"users",uid,"app","msgs");let list=[];
+/* 공지: 관리자가 쓰면 고른 회원 모두의 메시지함(users/{uid}/app/msgs)에 kind:"notice"로 들어가요. 받은 사람은 첫 화면 맨 위에 '새 공지' 띠가 떠요 */
+function ntCompose(getMem){const old=document.getElementById("ntm");if(old)old.remove();const d=document.createElement("div");d.className="patm";d.id="ntm";d.style.zIndex=70;
+  const cls=m=>m.grp==="wait"?"wait":m.grp==="school"||(!m.grp&&m.school)?"sch":m.grp==="out"?"out":"new",G={ALL:["전체",()=>true],SCH:["우리학교",m=>cls(m)==="sch"],OUT:["외부",m=>cls(m)==="out"]};let g="ALL";
+  const ids=()=>getMem().filter(G[g][1]).map(m=>m.id);
+  d.innerHTML=`<div class="wsbar"><button class="btn pri" id="ntx">닫기</button><b>📢 공지 올리기</b></div><div class="admlist" style="gap:10px">
+   <p class="sub" style="margin:0">보내면 받는 사람의 첫 화면 맨 위에 <b>새 공지</b> 띠가 떠요. 누르면 전체 내용이 열리고, 읽으면 띠가 사라져요. 📬 메시지함에도 남아요.</p>
+   <label class="sub" style="margin:0">받는 사람</label><div class="row" id="ntg"></div>
+   <label class="sub" for="ntt" style="margin:0">제목 (띠에 보여요)</label><input id="ntt" maxlength="40" placeholder="예: 12월 10일 업데이트 안내" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)">
+   <label class="sub" for="ntb" style="margin:0">내용</label><textarea id="ntb" rows="12" maxlength="2000" placeholder="공지 내용을 적어요" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)"></textarea>
+   <div class="row" style="align-items:center"><button class="btn pri" id="nts">보내기</button><span class="sub" id="ntst"></span></div></div>`;
+  document.body.appendChild(d);
+  const drawG=()=>{const b=d.querySelector("#ntg");b.innerHTML=Object.entries(G).map(([k,[l,f]])=>`<button class="chip" data-ng="${k}" aria-pressed="${g===k}">${l} ${getMem().filter(f).length}명</button>`).join("");b.querySelectorAll("[data-ng]").forEach(x=>x.onclick=()=>{g=x.dataset.ng;drawG()})};drawG();
+  d.querySelector("#ntx").onclick=()=>d.remove();
+  d.querySelector("#nts").onclick=async()=>{const t=d.querySelector("#ntt").value.trim(),body=d.querySelector("#ntb").value.trim(),st=d.querySelector("#ntst"),btn=d.querySelector("#nts");
+    if(!t){st.textContent="제목을 적어 주세요";return}if(!body){st.textContent="내용을 적어 주세요";return}
+    if(!d.dataset.nid)d.dataset.nid="nt"+Date.now().toString(36);const list=ids(),nid=d.dataset.nid;btn.disabled=true;let ok=0;
+    for(let i=0;i<list.length;i++){st.textContent=`보내는 중... ${i+1}/${list.length}`;try{await sendMsg(list[i],body,{kind:"notice",title:t,id:nid});ok++}catch(e){}}
+    st.textContent=ok===list.length?`✓ ${ok}명에게 공지를 보냈어요`:`일부 실패 (${ok}/${list.length}명). 다시 누르면 못 받은 사람한테만 가요`;btn.disabled=false}}
+async function sendMsg(uid,text,extra){const F=window.FB,ref=F.doc(F.db,"users",uid,"app","msgs");let list=[];
   try{const sn=await F.getDoc(ref);if(sn.exists())list=sn.data().list||[]}catch(e){}
-  list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,from:AUTH.nick,at:Date.now(),read:false});
+  if(extra&&extra.id&&list.some(m=>m.id===extra.id))return;
+  list.push({id:(extra&&extra.id)||Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,from:AUTH.nick,at:Date.now(),read:false,...(extra||{})});
   await F.setDoc(ref,{list:list.slice(-30)})}
 
 /* ===== 자동화설비기능사: 미쓰비시 PLC 래더 시뮬레이터 ===== */
@@ -13712,6 +13731,7 @@ window.dispatchEvent(new Event("fb-ready"));
 .slogan{font-size:15px;font-weight:700;letter-spacing:-.02em}
 .themeb{border:1px solid var(--line);background:var(--panel)}
 .hero .acct .chip{background:var(--panel);border:1px solid var(--line)}
+.hero .acct{flex-wrap:wrap!important;row-gap:5px;min-height:32px}.hero .acct .chip{padding:5px 8px}
 .cert{border:1px solid var(--line);border-radius:14px;box-shadow:none;transition:transform .15s ease,border-color .15s}
 .cert:active{transform:scale(.98)}
 .cert .ci{border-radius:10px}
@@ -13809,6 +13829,18 @@ window.dispatchEvent(new Event("fb-ready"));
 #v3cont .go{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center}
 #v3cont .go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #v3cont:active{transform:scale(.985)}
+/* 새 공지 띠 */
+#v3nt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:color-mix(in srgb,var(--accent) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:14px;padding:10px 12px;color:var(--fg);animation:v3ntin .5s cubic-bezier(.22,.9,.3,1) both}
+#v3nt .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center}
+#v3nt .ic svg,#v3nt .go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v3nt .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+#v3nt .tx small{font-size:11.5px;font-weight:700;color:var(--accent)}
+#v3nt .tx b{font-size:14.5px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v3nt .go{flex:none;color:var(--muted)}
+@keyframes v3ntin{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+#v3ntm .ntbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;max-width:640px;width:100%;margin:0 auto}
+#v3ntm .ntbox h2{margin:0;font-size:19px;letter-spacing:-.03em}
+#v3ntm .ntbox .tx{white-space:pre-wrap;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
 /* 불러오는 동안 */
 #v3sk{display:none}
 .v3load #gate{opacity:0!important;pointer-events:none}
@@ -13884,7 +13916,20 @@ const cont=()=>{const cs=document.getElementById("certs");if(!cs||typeof CERTS==
   e.style.setProperty("--c",`var(${c.color})`);
   e.innerHTML=`<span class="ci"><svg viewBox="0 0 24 24">${(typeof CERT_ICON!=="undefined"&&CERT_ICON[k])||""}</svg></span><span class="tx"><small>이어서 하기</small><b>${c.name}</b><span>${tl} · ${ago(o.ts)}</span></span><span class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>`;
   e.onclick=()=>{try{tab=o.tab&&TABS.some(x=>x[0]===o.tab)?o.tab:"sim";store.set("tab",tab)}catch(err){}const b=document.querySelector(`.cert[data-k="${k}"]`);if(b)openCard(b)}};
-const homeFx=()=>{try{cont();rings()}catch(e){}};
+/* 새 공지: 안 읽은 공지 중 가장 최근 것 하나를 첫 화면 맨 위에 띠로 */
+const ntRead=id=>{try{if(typeof MSGS==="undefined"||!Array.isArray(MSGS))return;MSGS.forEach(m=>{if(m.id===id)m.read=true});const F=window.FB;if(F&&typeof FBU!=="undefined"&&FBU&&!(typeof AUTH!=="undefined"&&AUTH&&AUTH.view))F.setDoc(F.doc(F.db,"users",FBU.uid,"app","msgs"),{list:MSGS}).catch(()=>{});if(typeof renderAcct==="function")renderAcct()}catch(e){}ntBar()};
+const ntOpen=n=>{const o=document.getElementById("v3ntm");if(o)o.remove();const d=document.createElement("div");d.className="patm";d.id="v3ntm";
+  d.innerHTML=`<div class="wsbar"><button class="btn pri" id="v3ntx">확인</button><b>공지</b></div><div class="ntbox"><span class="sub" style="margin:0">${esc(n.from||"실고")} · ${new Date(n.at).toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})}</span><h2>${esc(n.title||"공지")}</h2><div class="tx">${esc(n.text||"")}</div></div>`;
+  document.body.appendChild(d);document.body.style.overflow="hidden";d.querySelector("#v3ntx").onclick=()=>{d.remove();document.body.style.overflow="";ntRead(n.id)}};
+const ntBar=()=>{const w=document.querySelector(".wrap"),hero=document.querySelector(".hero");if(!w||!hero)return;let e=document.getElementById("v3nt");
+  const L=typeof MSGS!=="undefined"&&Array.isArray(MSGS)?MSGS.filter(m=>m&&m.kind==="notice"&&!m.read).sort((a,b)=>(b.at||0)-(a.at||0)):[],n=L[0];
+  if(!n){if(e)e.remove();return}
+  if(!e){e=document.createElement("button");e.type="button";e.id="v3nt";w.insertBefore(e,hero)}
+  const sig=n.id+"|"+L.length;if(e.dataset.sig===sig)return;e.dataset.sig=sig;
+  e.innerHTML=`<span class="ic"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l6 4V6L6 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="tx"><small>새 공지${L.length>1?` · ${L.length}개`:""}</small><b>${esc(n.title||"공지")}</b></span><span class="go"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>`;
+  e.onclick=()=>ntOpen(n)};
+if(typeof renderAcct==="function"){const ra=renderAcct;window.renderAcct=function(){const o=ra.apply(this,arguments);try{ntBar()}catch(e){}return o}}
+const homeFx=()=>{try{cont();rings();ntBar()}catch(e){}};
 const dhead=()=>{let h=document.getElementById("v3dh");const tb=document.getElementById("tabs");if(!tb)return;if(!h){h=document.createElement("div");h.id="v3dh";tb.parentNode.insertBefore(h,tb)}
   const c=document.querySelector('.cert[aria-pressed="true"]');if(!c)return;const ci=c.querySelector(".ci"),nm=c.querySelector("b"),sb=c.querySelector("span:not(.ci)");
   h.style.cssText=c.getAttribute("style")||"";h.style.removeProperty("view-transition-name");
