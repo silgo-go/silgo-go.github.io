@@ -522,7 +522,7 @@ function exsHTML(){const nx=exsNext(),open=nx?nx.i:-1;
  const row=(lab,v,k)=>v?`<div class="exr"><span>${lab}</span><b>${exsR(v[k],k==="re"&&v[k].length===2)}${k==="ap"&&v.note?` <small>(${v.note})</small>`:""}</b></div>`:"";
  const half=(nm,v)=>v?`<div class="exh"><h4>${nm}</h4>${row("원서접수",v,"ap")}${row("시험",v,"ex")}${row("합격 발표",v,"re")}</div>`:`<div class="exh exno"><h4>${nm}</h4><p>이 회차는 필기 없이<br>실기만 봐요</p></div>`;
  return`<div class="exhd"><h2 id="exsh">${EXS_Y} 기능사 시험 일정</h2>${nx?`<span class="exnx">${nx.now?"지금 진행 중":`D-${nx.dd}`}</span>`:""}</div>
- ${nx?`<p class="exnext">${nx.now?"🟢":"📅"} <b>${nx.txt}</b> ${nx.rng}${nx.now?" · 진행 중이에요":""}</p>`:""}
+ ${nx?`<p class="exnext">${nx.now?`<svg class="pgi on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/></svg>`:`<svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>`} <b>${nx.txt}</b> ${nx.rng}${nx.now?" · 진행 중이에요":""}</p>`:""}
  <div class="exlist">${EXS.map((x,i)=>`<details class="exd${x.sp?" exsp":""}"${i===open?" open":""}><summary><b>${x.r}</b><span>필기 ${x.w?exsF(x.w.ex[0]):"없음"} · 실기 ${exsF(x.p.ex[0])}~</span></summary>
   ${x.desc?`<p class="exdesc">${x.desc}</p>`:""}<div class="exgrid">${half("필기",x.w)}${half("실기",x.p)}</div></details>`).join("")}</div>
  <p class="exft">원서접수는 첫날 10:00부터 마지막 날 18:00까지예요. 큐넷은 ${EXS_Y}.10.8(금) 18:00 ~ 10.18(월) 09:00 동안 시스템 교체로 접수·발급이 멈춰요. 정확한 일정은 <a href="https://www.q-net.or.kr" target="_blank" rel="noopener">큐넷</a>에서 꼭 다시 확인해 주세요.</p>`}
@@ -551,7 +551,7 @@ const EXS_CSS=`.exs{display:flex;flex-direction:column;gap:10px}
 .exft{margin:0;font-size:12px;color:var(--muted);line-height:1.5}.exft a{color:var(--accent)}
 @media (max-width:360px){.exgrid{grid-template-columns:1fr}}`;
 /* 맨 위 카드에 띄우는 한 줄 알림 (누르면 아래 일정표로 내려가요) */
-function exsBanner(){const nx=exsNext();if(!nx)return"";return`<button class="exbn" type="button" onclick="exsGo()"><span>${nx.now?"🟢":"📅"}</span><span class="t"><b>${nx.txt}</b> ${nx.now?"진행 중":nx.rng}</span><span class="d">${nx.now?"지금":"D-"+nx.dd}</span><span class="g" aria-hidden="true">›</span></button>`}
+function exsBanner(){const nx=exsNext();if(!nx)return"";return`<button class="exbn" type="button" onclick="exsGo()"><span>${nx.now?`<svg class="pgi on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/></svg>`:`<svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>`}</span><span class="t"><b>${nx.txt}</b> ${nx.now?"진행 중":nx.rng}</span><span class="d">${nx.now?"지금":"D-"+nx.dd}</span><span class="g" aria-hidden="true">›</span></button>`}
 function exsGo(){const e=document.querySelector(".exs");if(!e)return;e.scrollIntoView({behavior:"smooth",block:"start"});const d=e.querySelector("details[open]")||e.querySelector("details");if(d)d.open=true}
 /* 실고 첫 화면에 넣기 (필고는 자기 화면에서 exsHTML()을 직접 써요) */
 function siExsCard(){if(typeof document==="undefined"||!document.getElementById("about")||document.getElementById("exs")||typeof CERTS==="undefined")return;
@@ -588,8 +588,8 @@ function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id=
 function confirmBox(title,body,okL,cb,noL="취소"){const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="ovin" role="dialog" aria-modal="true"><h2>${title}</h2><p class="sub" style="font-size:14.5px">${body}</p><div class="ovbtns"><button class="btn" data-x>${noL}</button><button class="btn pri" data-ok>${okL}</button></div></div>`;document.body.appendChild(o);
  o.querySelector("[data-x]").onclick=()=>o.remove();o.querySelector("[data-ok]").onclick=()=>{o.remove();cb()};o.onclick=e=>{if(e.target===o)o.remove()};setTimeout(()=>o.querySelector("[data-ok]").focus(),30)}
 const logoSvg=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19b37c"/><stop offset="1" stop-color="#087250"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#pgl)"/><rect x="13" y="12" width="30" height="40" rx="4" fill="#fff" opacity=".95"/><path d="M19 22h18M19 29h18M19 36h10" stroke="#0b8a5f" stroke-width="3" stroke-linecap="round"/><path d="M33 44l5 5 12-14" fill="none" stroke="#ffd34d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function themeBtn(){const cur=document.documentElement.getAttribute("data-theme");return`<button class="chip" id="thb" aria-label="화면 테마 바꾸기">${cur==="dark"?"☀️":cur==="light"?"🌙":"◑"}</button>`}
-function bindTheme(){const b=$("#thb");if(b)b.onclick=()=>{const r=document.documentElement,c=r.getAttribute("data-theme"),dark=c?c==="dark":matchMedia("(prefers-color-scheme:dark)").matches,n=dark?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem("silgo-theme",n)}catch(e){}b.textContent=n==="dark"?"☀️":"🌙"}}
+function themeBtn(){const cur=document.documentElement.getAttribute("data-theme");return`<button class="chip" id="thb" aria-label="화면 테마 바꾸기"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>`}
+function bindTheme(){const b=$("#thb");if(b)b.onclick=()=>{const r=document.documentElement,c=r.getAttribute("data-theme"),dark=c?c==="dark":matchMedia("(prefers-color-scheme:dark)").matches,n=dark?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem("silgo-theme",n)}catch(e){}}}
 
 /* ===== 로그인 (실고 계정 그대로) ===== */
 function gate(mode="login",err="",info=""){const L=mode==="login",R=mode==="reset";
@@ -649,9 +649,9 @@ function home(){window.scrollTo(0,0);const H=D.hist.filter(h=>(h.c||"smart")===C
   <div class="stat"><span>최고 점수</span><b>${H.length?best:"–"}</b><small>모의고사 ${H.length}회</small></div>
   <div class="stat"><span>오답 노트</span><b>${wn}</b><small>문제</small></div></div></section>
  <section class="acts">
-  <button class="act main" id="goex"><span class="ic">📝</span><span><b>${esc(PGC[CUR].n)} 실전 모의고사</b><span>60문제 · 60분 · 큐넷 CBT 화면 그대로${PGC[CUR].sub?`<br>${PGC[CUR].sub}`:""}</span></span></button>
-  <button class="act" id="gopr"><span class="ic">📚</span><span><b>단원별 연습</b><span>${Object.keys(UN()).length}개 단원, 풀자마자 정답이랑 해설</span></span></button>
-  <button class="act" id="gown" ${wn?"":"disabled"} style="${wn?"":"opacity:.6"}"><span class="ic">🔁</span><span><b>오답 노트 다시 풀기</b><span>${wn?`틀린 문제 ${wn}개, 맞히면 노트에서 빠져요`:"모의고사나 연습에서 틀리면 여기 모여요"}</span></span></button>
+  <button class="act main" id="goex"><span class="ic"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span><b>${esc(PGC[CUR].n)} 실전 모의고사</b><span>60문제 · 60분 · 큐넷 CBT 화면 그대로${PGC[CUR].sub?`<br>${PGC[CUR].sub}`:""}</span></span></button>
+  <button class="act" id="gopr"><span class="ic"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span><span><b>단원별 연습</b><span>${Object.keys(UN()).length}개 단원, 풀자마자 정답이랑 해설</span></span></button>
+  <button class="act" id="gown" ${wn?"":"disabled"} style="${wn?"":"opacity:.6"}"><span class="ic"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span><span><b>오답 노트 다시 풀기</b><span>${wn?`틀린 문제 ${wn}개, 맞히면 노트에서 빠져요`:"모의고사나 연습에서 틀리면 여기 모여요"}</span></span></button>
  </section>
  <section class="card exs" aria-labelledby="exsh">${exsHTML()}</section>
  ${H.length?`<section class="card"><h2>최근 모의고사</h2><ul class="hist">${H.slice(-5).reverse().map((h,i)=>`<li><b>${h.sc}점</b><span class="sub">${new Date(h.t).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"})} · ${h.ok}/${h.n} · ${Math.max(1,Math.round(h.dur/60))}분</span><span class="p ${h.sc>=60?"pass":"fail"}">${h.sc>=60?"합격":"불합격"}</span></li>`).join("")}</ul></section>`:""}
@@ -720,14 +720,14 @@ function result(R,onlyX=true){window.scrollTo(0,0);const pass=R.sc>=60,rows=Obje
  <div class="big"><b>${R.sc}점</b><span class="verdict ${pass?"pass":"fail"}">${pass?"합격":"불합격"}</span></div>
  <p class="sub">${R.res.length}문제 중 ${R.ok}개 맞혔어요 · 걸린 시간 ${Math.floor(R.dur/60)}분 ${R.dur%60}초 · 합격선 60점(36개)</p></section>
  <section class="card"><h2>단원별로 틀린 개수</h2><table class="utab"><tr><th>단원</th><th style="text-align:right">틀림 / 문제</th><th></th></tr>
- ${rows.map(([n,x,t])=>`<tr><td>${x/t>=.5?"🔴 ":x?"🟡 ":"🟢 "}${n}</td><td class="n"><b class="${x?"fail":"pass"}">${x}</b> / ${t}</td><td><span class="bar"><i style="width:${Math.round(100*(t-x)/t)}%"></i></span></td></tr>`).join("")}</table>
- <p class="sub">막대는 맞힌 비율이에요. 🔴 단원부터 단원별 연습으로 다시 풀어 보세요.</p></section>
+ ${rows.map(([n,x,t])=>`<tr><td><i class="pgdot ${x/t>=.5?"r":x?"y":"g"}"></i>${n}</td><td class="n"><b class="${x?"fail":"pass"}">${x}</b> / ${t}</td><td><span class="bar"><i style="width:${Math.round(100*(t-x)/t)}%"></i></span></td></tr>`).join("")}</table>
+ <p class="sub">막대는 맞힌 비율이에요. <i class="pgdot r"></i> 빨간 점 단원부터 단원별 연습으로 다시 풀어 보세요.</p></section>
  <section class="card"><div class="pgtop"><h2>해설</h2><button class="chip" id="fx" aria-pressed="${onlyX}">틀린 문제만 (${nx})</button><button class="chip" id="fa" aria-pressed="${!onlyX}">전체</button></div>
  <div class="rv">${R.res.map((r,i)=>({r,i})).filter(x=>!onlyX||!x.r.ok).map(({r,i})=>{const q=QBY[r.id],pos=oi=>r.o.indexOf(oi);
   return`<div class="rvq${r.ok?"":" x"}"><span class="st"><b>${i+1}.</b> ${esc(q[1])} <span class="pill" style="${r.ok?"":"background:var(--bad-soft);color:var(--bad)"}">${r.ok?"맞음":"틀림"}</span></span>
   <div class="ans"><span class="me ${r.ok?"o":"x"}">내가 찍은 답: ${r.me<0?"안 풀었어요":`${CIRC[pos(r.me)]} ${esc(q[2][r.me])}`}</span><span class="co">정답: ${CIRC[pos(0)]} ${esc(q[2][0])}</span></div>
   <p class="exp">${esc(q[3])}</p><span class="sub" style="font-size:12px">${ALLU[q[0]].n}</span></div>`}).join("")||`<p class="empty">틀린 문제가 없어요. 만점이에요!</p>`}</div></section>
- <div class="acts">${nx?`<button class="act main" id="rx"><span class="ic">🔁</span><span><b>틀린 ${nx}문제 바로 다시 풀기</b><span>맞히면 오답 노트에서 빠져요</span></span></button>`:""}<button class="act" id="hm2"><span class="ic">🏠</span><span><b>홈으로</b><span>기록은 저장됐어요</span></span></button></div>`;
+ <div class="acts">${nx?`<button class="act main" id="rx"><span class="ic"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span><span><b>틀린 ${nx}문제 바로 다시 풀기</b><span>맞히면 오답 노트에서 빠져요</span></span></button>`:""}<button class="act" id="hm2"><span class="ic"><svg class="pgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span><b>홈으로</b><span>기록은 저장됐어요</span></span></button></div>`;
  $("#hm").onclick=home;$("#hm2").onclick=home;$("#fx").onclick=()=>result(R,true);$("#fa").onclick=()=>result(R,false);
  const rx=$("#rx");if(rx)rx.onclick=()=>practice("ids",R.res.filter(r=>!r.ok).map(r=>r.id))}
 
@@ -775,5 +775,75 @@ const db=initializeFirestore(app,{});/* 필고는 저장 캐시 없이 (실고 �
 window.FB={auth:getAuth(app),db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,doc,getDoc,setDoc,updateDoc};
 window.dispatchEvent(new Event("fb-ready"));
 </script>
+<!-- ===== 필고 UI v3: 실고와 같은 정돈된 화면 (색은 그대로) ===== -->
+<style id="pgv3">
+.wrap{gap:12px}
+.hero{background:var(--panel)!important;border:1px solid var(--line);border-radius:18px;box-shadow:none;padding:14px 16px 16px}
+.card{border:1px solid var(--line);border-radius:16px;box-shadow:none}
+.brand .logo{width:46px;height:46px}.brand h1{font-size:26px;letter-spacing:-.03em}
+.tagp{background:transparent;padding:0;border-radius:0;color:var(--muted);font-weight:600}
+.slogan{font-size:15px;letter-spacing:-.02em}
+.btn{border-radius:10px}.chip{border-radius:999px}
+.cert{border-radius:12px;transition:transform .15s ease,border-color .15s}.cert:active{transform:scale(.97)}
+.stat{border-radius:12px}
+.act{border-radius:14px;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}.act:active{transform:scale(.98)}
+.act .ic{border-radius:11px}.act .ic .pgi{width:22px;height:22px}
+.ubtn{border-radius:12px}.rvq{border-radius:12px}
+.pgi{width:16px;height:16px;flex:none;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pgi.on{color:var(--ok)}#thb .pgi{width:15px;height:15px;vertical-align:-2px}
+.exbn>span:first-child{display:grid;place-items:center;color:var(--accent)}
+.pgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}.pgdot.r{background:var(--bad)}.pgdot.y{background:var(--warn)}.pgdot.g{background:var(--ok)}
+/* 움직임 */
+@keyframes pgup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pgpop{0%{opacity:0;transform:translateY(22px) scale(.9)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes pgfo{from{opacity:0}to{opacity:1}}
+@keyframes pginR{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.pgpre #app>*{opacity:0}
+.pgin>*{animation:pgup .55s cubic-bezier(.22,.9,.3,1) both}
+.pgin>*:nth-child(2){animation-delay:.08s}.pgin>*:nth-child(3){animation-delay:.14s}.pgin>*:nth-child(4){animation-delay:.2s}.pgin>*:nth-child(n+5){animation-delay:.26s}
+.pgin .hero>*{animation:pgup .5s cubic-bezier(.22,.9,.3,1) both}.pgin .hero>*:nth-child(2){animation-delay:.06s}.pgin .hero>*:nth-child(3){animation-delay:.12s}.pgin .hero>*:nth-child(4){animation-delay:.18s}.pgin .hero>*:nth-child(n+5){animation-delay:.24s}
+.pgin .acts>*{animation:pgpop .6s cubic-bezier(.34,1.56,.64,1) both}.pgin .acts>*:nth-child(1){animation-delay:.2s}.pgin .acts>*:nth-child(2){animation-delay:.26s}.pgin .acts>*:nth-child(3){animation-delay:.32s}
+.pgin .stats>*,.pgin .ulist>*{animation:pgpop .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(.14s + .04s * var(--i,0))}
+.pggo>*{animation:pginR .42s cubic-bezier(.22,.9,.3,1) both}.pggo>*:nth-child(2){animation-delay:.05s}.pggo>*:nth-child(3){animation-delay:.1s}.pggo>*:nth-child(n+4){animation-delay:.14s}
+.bar i{transition:width .9s cubic-bezier(.3,.85,.25,1) .3s}
+/* 첫 화면 */
+#pgspl{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:var(--bg);transition:background-color .45s ease,opacity .15s linear .6s,visibility .8s}
+#pgspl.out{background:transparent;opacity:0;visibility:hidden}#pgspl.out .in>:not(#pglg){opacity:0;transition:opacity .2s}
+#pgspl .in{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--fg);font-family:var(--sans)}
+#pglg{display:block;width:64px;height:64px;animation:pglgin .7s cubic-bezier(.34,1.56,.64,1) both}#pglg svg{width:100%;height:100%;display:block}
+#pglg.fly{transition:transform .6s cubic-bezier(.65,0,.25,1)}
+@keyframes pglgin{0%{opacity:0;transform:scale(.4) rotate(-14deg)}100%{opacity:1;transform:none}}
+#pgspl b{font-size:21px;letter-spacing:-.03em;animation:pgup .5s .25s cubic-bezier(.22,.9,.3,1) both}
+#pgspl .bar2{width:96px;height:3px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px;animation:pgfo .3s .35s both}
+#pgspl .bar2 i{display:block;height:100%;width:0;background:var(--accent);animation:pgload .85s .35s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes pgload{to{width:100%}}
+/* 불러오는 동안 */
+.pgsk{display:flex;flex-direction:column;gap:12px}.pgsk i{display:block;border-radius:14px;background:linear-gradient(100deg,var(--line) 30%,color-mix(in srgb,var(--line) 40%,var(--panel)) 50%,var(--line) 70%);background-size:300% 100%;animation:pgshim 1.2s linear infinite}
+@keyframes pgshim{from{background-position:100% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.pgin>*,.pgin .hero>*,.pgin .acts>*,.pgin .stats>*,.pgin .ulist>*,.pggo>*{animation-name:pgfo!important}#pglg{animation-name:pgfo}.pgsk i{animation:none}.bar i{transition:none}}
+</style>
+<div id="pgspl" aria-hidden="true"><div class="in"><span id="pglg"></span><b>필고</b><div class="bar2"><i></i></div></div></div>
+<script>(()=>{const de=document.documentElement,app=document.getElementById("app"),sp=document.getElementById("pgspl");let seen=false;try{seen=sessionStorage.getItem("pgspl")==="1";sessionStorage.setItem("pgspl","1")}catch(e){}
+try{document.getElementById("pglg").innerHTML=logoSvg.replace('class="logo"','').replace(/id="pgl"/,'id="pglS"').replace(/url\(#pgl\)/,"url(#pglS)")}catch(e){}
+de.classList.add("pgpre");
+/* 숫자 올라가기 */
+const count=()=>{app.querySelectorAll(".stat b").forEach(b=>{const m=/^(\d+)$/.exec(b.textContent.trim());if(!m||b.dataset.pgc)return;b.dataset.pgc=1;const n=+m[1],t0=performance.now()+250,T=800;const f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/T)),e=1-Math.pow(1-k,3);b.textContent=Math.round(n*e);if(k<1)requestAnimationFrame(f)};b.textContent="0";requestAnimationFrame(f)})};
+const bars=()=>{app.querySelectorAll(".bar i").forEach(i=>{if(i.dataset.pgw)return;const w=i.style.width;i.dataset.pgw=w;i.style.width="0";requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.width=w}))})};
+const tag=()=>{app.querySelectorAll(".stats,.ulist").forEach(g=>[...g.children].forEach((x,i)=>x.style.setProperty("--i",i)))};
+let first=true,lastHome=false;
+const play=()=>{const isHome=!!app.querySelector(".hero .htop");tag();
+  app.classList.remove("pgin","pggo");void app.offsetWidth;
+  if(isHome||first){app.classList.add("pgin");count();bars()}else{app.classList.add("pggo");bars()}first=false;lastHome=isHome};
+/* 불러오는 동안: 글자 대신 회색 자리 */
+const sk=()=>{const c=app.firstElementChild;if(c&&app.children.length===1&&c.classList.contains("card")&&/불러오는 중/.test(c.textContent)){app.innerHTML=`<div class="pgsk" aria-label="불러오는 중"><i style="height:210px;border-radius:18px"></i><i style="height:92px"></i><i style="height:74px"></i><i style="height:74px"></i><i style="height:74px"></i></div>`;return true}return false};
+let ready=false;
+new MutationObserver(()=>{if(sk())return;if(!ready)return;if(app.querySelector(".pgsk"))return;play()}).observe(app,{childList:true});
+sk();
+const reveal=()=>{ready=true;de.classList.remove("pgpre");if(!app.querySelector(".pgsk"))play()};
+const hide=()=>{const lg=document.getElementById("pglg"),t=app.querySelector(".brand .logo");let fly=false;
+  if(lg&&t&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const a=lg.getBoundingClientRect(),b=t.getBoundingClientRect();if(b.width&&b.bottom>0){lg.style.animation="none";lg.classList.add("fly");lg.style.transform=`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`;fly=true}}
+  sp.classList.add("out");if(fly){t.style.opacity="0";setTimeout(()=>{t.style.opacity=""},600)}setTimeout(reveal,fly?120:200);setTimeout(()=>sp.remove(),fly?800:500)};
+if(seen){sp.remove();reveal()}else{const wait=()=>{if(app.querySelector(".brand .logo")||performance.now()>4500)setTimeout(hide,250);else setTimeout(wait,120)};setTimeout(wait,1100)}
+setTimeout(()=>{if(de.classList.contains("pgpre"))reveal()},6000)})()</script>
 </body>
 </html>
