@@ -4766,6 +4766,9 @@ function fmGuide(){const ws=document.getElementById("fmws");ws.innerHTML=fmBar("
 /* 1) 화면 밀도가 낮은 PC(배율 1~1.9)에서는 캔버스를 2배로 그려서 계단 현상 없이 또렷하게 (폰은 원래 2~3이라 그대로) */
 (()=>{try{const d0=window.devicePixelRatio||1;window.__dpr0=d0;if(d0<2){const d=Object.getOwnPropertyDescriptor(window,"devicePixelRatio")||Object.getOwnPropertyDescriptor(Window.prototype,"devicePixelRatio");
  Object.defineProperty(window,"devicePixelRatio",{configurable:true,get(){const v=d&&d.get?d.get.call(window):d0;return Math.max(2,v||1)}})}}catch(e){}})();
+/* 1-2) 폰: 화면 배율이 3~4배여도 캔버스는 2배까지만 그림 (그릴 점 수가 절반 아래로 줄어서 3D가 덜 끊김). 코어 4개 이하·메모리 적은 폰은 1.5배 */
+(()=>{try{const d0=window.__dpr0||window.devicePixelRatio||1,low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3,cap=low?1.5:2;if(d0>cap){const d=Object.getOwnPropertyDescriptor(Window.prototype,"devicePixelRatio");
+ Object.defineProperty(window,"devicePixelRatio",{configurable:true,get(){const v=d&&d.get?d.get.call(window):d0;return Math.min(cap,v||1)}})}}catch(e){}})();
 /* 2) 논리 크기가 정해진 캔버스(자설기 실습대 360×272, 전기 3D 360×330)는 화면에 보이는 크기에 맞춰 해상도를 다시 잡음.
       그리는 코드는 m.dpr 배율로 논리 좌표를 그리니까, m.dpr = 화면 픽셀 / 논리 폭 으로 바꾸면 그대로 선명해져요 */
 function siFit(m,cv,LW,LH){if(!m||!cv||!LW)return false;const r=cv.getBoundingClientRect();if(!r.width)return false;
@@ -4844,17 +4847,26 @@ function openDash(){if(typeof AUTH==="undefined"||!AUTH||!AUTH.owner)return;cons
  const fetchExt=async()=>{if(S.loading)return;S.loading=true;const need=S.mem.filter(m=>!S.ext[m.id]);
   for(let i=0;i<need.length;i+=12){await Promise.all(need.slice(i,i+12).map(async m=>{const e={src:null,cur:"",fb:[],vis:null,sh:0,pg:null};
    try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","src"));if(s.exists())e.src=s.data()}catch(x){}
-   try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","state"));if(s.exists()){const v=s.data().data||{};e.cur=v.cur||""}}catch(x){}
+   try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","state"));if(s.exists()){const v=s.data().data||{};e.cur=v.cur||"";e.act=v.v3act&&typeof v.v3act==="object"?v.v3act:{};e.prog=siProg(v)}}catch(x){}
    try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","feedback"));if(s.exists())e.fb=s.data().list||[]}catch(x){}
    try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","visits"));if(s.exists())e.vis=s.data().days||[]}catch(x){}
    try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","pilgo"));if(s.exists()){const v=s.data();e.pg={n:v.n||0,last:v.last}}}catch(x){}
    try{const s=await F.getDoc(F.doc(F.db,"users",m.id,"app","shares"));if(s.exists())e.sh=s.data().n||0}catch(x){}
    S.ext[m.id]=e}));siDashDraw()}S.loading=false};
  S.un=F.onSnapshot(F.collection(F.db,"users"),q=>{S.all=q.docs.map(x=>({id:x.id,...x.data()}));S.mem=S.all;siDashDraw();fetchExt()},()=>{$("#sdb").innerHTML=`<p class="empty">회원 정보를 못 불러왔어요. 관리자 권한을 확인해 주세요.</p>`})}
+/* 종목별 과제 진도 (state 문서에서 읽음): {종목: [통과, 전체]}. 채점 기록이 있는 종목만 */
+function siProg(v){const o={},cnt=x=>x?Object.values(x).filter(Boolean).length:0;try{
+ const a=v.plc_v1||{};if(a.k1done)o.auto=[cnt(a.k1done),typeof K1_ST!=="undefined"?K1_ST.length:7];
+ const q=v.exq1||{};if(q.bok)o.elex=[cnt(q.bok),6];
+ const em=[1,2].filter(t=>v["em_pass_"+t]).length,emT=[1,2].some(t=>v["em_ran_"+t]!=null||v["em_pass_"+t]!=null);if(emT)o.emb=[em,2];
+ const l=v.plc_lad||{};if(l.done)o.ladder=[cnt(l.done),typeof LAD_LESSONS!=="undefined"?LAD_LESSONS.length:cnt(l.done)];
+ const s=v.plc_semi||{};if(s.done)o.semi=[cnt(s.done),typeof PL_LESSONS!=="undefined"?PL_LESSONS.length:cnt(s.done)]}catch(e){}
+ for(const k in o)o[k][0]=Math.min(o[k][0],o[k][1]);return o}
 function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!box)return;const M=S.on?S.all.filter(m=>!S.ex.has(m.id)):S.all,now=Date.now(),DAY=864e5;
  const t0=new Date();t0.setHours(0,0,0,0);const today=t0.getTime(),cls=m=>m.grp==="wait"?"wait":m.grp==="school"||(!m.grp&&m.school)?"sch":m.grp==="out"?"out":"new";
  const cnt=(f)=>M.filter(f).length,kj=m=>m.joinedAt||0,ks=m=>m.lastSeen||0;
  const tiles=[["전체 회원",M.length,""],["오늘 가입",cnt(m=>kj(m)>=today),""],["최근 7일 가입",cnt(m=>kj(m)>=today-6*DAY),""],["오늘 접속",cnt(m=>ks(m)>=today),""],["최근 7일 접속",cnt(m=>ks(m)>=today-6*DAY),`${M.length?Math.round(100*cnt(m=>ks(m)>=today-6*DAY)/M.length):0}%`],["승인 대기",cnt(m=>cls(m)==="wait"),""],["친구에게 공유",M.reduce((s,m)=>s+((S.ext[m.id]&&S.ext[m.id].sh)||0),0),`공유 링크로 가입 ${cnt(m=>S.ext[m.id]&&S.ext[m.id].src&&S.ext[m.id].src.s==="share")}명`],["필고 이용",cnt(m=>S.ext[m.id]&&S.ext[m.id].pg&&S.ext[m.id].pg.n>0),`모의고사 ${M.reduce((s,m)=>s+((S.ext[m.id]&&S.ext[m.id].pg&&S.ext[m.id].pg.n)||0),0)}회`]];
+ const tilesB=()=>[["주간 활성 (WAU)",wau,`최근 7일 · 회원의 ${M.length?Math.round(100*wau/M.length):0}%`],["월간 활성 (MAU)",mau,`최근 30일 · 고정률 ${mau?Math.round(100*wau/mau):0}%`],["실습 횟수",sesAll,`최근 7일 ${ses7}회`]];
  /* 날짜별 가입 (30일) */
  const N=30,days=[...Array(N)].map((_,i)=>{const s=today-(N-1-i)*DAY;return{s,n:cnt(m=>kj(m)>=s&&kj(m)<s+DAY)}});const before=cnt(m=>kj(m)<today-(N-1)*DAY);
  const mx=Math.max(1,...days.map(x=>x.n)),W=Math.round(Math.max(290,Math.min(1150,(box.clientWidth||640)-30))),H=W<520?150:190,pl=28,pb=22,bw=(W-pl-8)/N,every=W<520?7:5;
@@ -4871,7 +4883,7 @@ function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!
  const vGrid=vt.map(v=>`<line x1="${pl}" x2="${W-4}" y1="${vy(v)}" y2="${vy(v)}" class="sdgr"/><text x="${pl-6}" y="${vy(v)+4}" class="sdax" text-anchor="end">${v}</text>`).join("");
  const vToday=vRows[N-1],vWeek=new Set();M.forEach(m=>{const e=S.ext[m.id];if(e&&e.vis&&e.vis.some(d=>d>=vd[N-7]))vWeek.add(m.id)});
  /* 가로 막대 표 */
- const hbars=(rows,tot)=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.length?`<div class="sdhb">${rows.map(([l,v,sub])=>`<div class="sdhr" title="${esc(l)} ${v}명"><span class="sdhl">${esc(l)}</span><span class="sdht"><i style="width:${Math.max(2,v/m*100)}%"></i></span><b>${v}</b><small>${tot?Math.round(100*v/tot)+"%":""}${sub?` · ${esc(sub)}`:""}</small></div>`).join("")}</div>`:`<p class="sub">아직 없어요.</p>`};
+ const hbars=(rows,tot)=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.length?`<div class="sdhb">${rows.map(([l,v,sub])=>`<div class="sdhr" title="${esc(l)} ${v}명"><span class="sdhl">${esc(l)}</span><span class="sdht"><i style="width:${Math.max(2,v/m*100)}%"></i></span><b>${v}</b><small>${[tot?Math.round(100*v/tot)+"%":"",sub?esc(sub):""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>`:`<p class="sub">아직 없어요.</p>`};
  const loaded=M.filter(m=>S.ext[m.id]).length,ld=loaded<M.length?` <span class="sub">(세부 정보 ${loaded}/${M.length} 불러오는 중)</span>`:"";
  /* 유입 */
  const srcC={},tagC={};M.forEach(m=>{const e=S.ext[m.id];if(!e)return;const s=e.src?e.src.s:"none";srcC[s]=(srcC[s]||0)+1;if(e.src&&e.src.tag)tagC[e.src.tag]=(tagC[e.src.tag]||0)+1});
@@ -4885,12 +4897,42 @@ function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!
  /* 자격증 */
  const cc={};M.forEach(m=>{const e=S.ext[m.id];if(!e||!e.cur)return;cc[e.cur]=(cc[e.cur]||0)+1});
  const certRows=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[(typeof CERTS!=="undefined"&&CERTS[k]?CERTS[k].name:k),v]);
+ /* ===== 실습·활성·진도 (SILGO Analytics 1.2) ===== */
+ const CN=k=>typeof CERTS!=="undefined"&&CERTS[k]?CERTS[k].name:k,kd=t=>siKst(t),d7=vd[N-7],d30=vd[0];
+ /* 활성 사용자: 접속 기록(app/visits) 기준. 날짜별로 그날까지 7일·30일 안에 한 번이라도 접속한 회원 수 */
+ const actOn=(day,back)=>{const lo=siKst(new Date(day+"T12:00:00+09:00").getTime()-(back-1)*DAY);let n=0;M.forEach(m=>{const e=S.ext[m.id];if(e&&e.vis&&e.vis.some(d=>d>=lo&&d<=day))n++});return n};
+ const wau=actOn(vd[N-1],7),mau=actOn(vd[N-1],30),trend=vd.map(day=>({day,w:actOn(day,7),m:actOn(day,30),d:actOn(day,1)}));
+ const tmx=Math.max(1,...trend.map(r=>r.m)),ty=v=>H-pb-v/tmx*(H-pb-10),tx=i=>pl+i*bw+bw/2,line=k=>trend.map((r,i)=>`${i?"L":"M"}${tx(i).toFixed(1)} ${ty(r[k]).toFixed(1)}`).join(""),
+  tGrid=[0,Math.ceil(tmx/2),tmx].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<line x1="${pl}" x2="${W-4}" y1="${ty(v)}" y2="${ty(v)}" class="sdgr"/><text x="${pl-6}" y="${ty(v)+4}" class="sdax" text-anchor="end">${v}</text>`).join(""),
+  tLab=trend.map((r,i)=>(N-1-i)%every===0?`<text x="${tx(i)}" y="${H-6}" class="sdax" text-anchor="middle">${r.day.slice(5).replace("-","/").replace(/^0/,"").replace("/0","/")}</text>`:"").join(""),
+  tHit=trend.map((r,i)=>`<rect x="${pl+i*bw}" y="0" width="${bw}" height="${H-pb}" fill="transparent"><title>${r.day.slice(5).replace("-","/")} · 오늘 ${r.d} · 7일 ${r.w} · 30일 ${r.m}명</title></rect>`).join(""),
+  tDot=trend.map((r,i)=>i===N-1?`<circle cx="${tx(i)}" cy="${ty(r.w)}" r="4" fill="var(--sd-re)" stroke="var(--panel)" stroke-width="2"/><circle cx="${tx(i)}" cy="${ty(r.m)}" r="4" fill="var(--sd-new)" stroke="var(--panel)" stroke-width="2"/>`:"").join("");
+ /* 종목별 실습 횟수: 각자의 v3act[종목].n(전체)·dd(날짜별) */
+ const ses={};let sesAll=0,ses7=0,actFrom="";M.forEach(m=>{const e=S.ext[m.id];if(!e||!e.act)return;for(const k in e.act){const o=e.act[k]||{};const n=o.n||0;if(!n)continue;const dd=o.dd||{};let w=0;for(const d in dd){if(d>=d7)w+=dd[d];if(!actFrom||d<actFrom)actFrom=d}
+   const r=ses[k]||(ses[k]={n:0,w:0,p:0});r.n+=n;r.w+=w;r.p++;sesAll+=n;ses7+=w}});
+ const sesRows=Object.entries(ses).sort((a,b)=>b[1].n-a[1].n).map(([k,r])=>[CN(k),r.n,`${r.p}명 · 최근 7일 ${r.w}회`]);
+ /* 과제 완료율: 채점 기록이 있는 종목만. 시작 = 하나라도 통과, 완료 = 전부 통과 */
+ const pc={};M.forEach(m=>{const e=S.ext[m.id];if(!e||!e.prog)return;for(const k in e.prog){const[d,t]=e.prog[k];if(!t)continue;const r=pc[k]||(pc[k]={st:0,done:0,sum:0,t,tried:0});r.tried++;if(d>0)r.st++;if(d>=t)r.done++;r.sum+=d/t}});
+ const pcRows=Object.entries(pc).sort((a,b)=>b[1].st-a[1].st);
+ const pcHTML=pcRows.length?`<div class="sdhb">${pcRows.map(([k,r])=>{const av=Math.round(100*r.sum/Math.max(1,r.tried)),dr=r.st?Math.round(100*r.done/r.st):0;return`<div class="sdhr" title="${esc(CN(k))}"><span class="sdhl">${esc(CN(k))}</span><span class="sdht"><i style="width:${Math.max(2,av)}%"></i></span><b>${av}%</b><small>평균 진도 · 한 단계라도 통과 ${r.st}명 · 전부 통과 ${r.done}명${r.st?` (${dr}%)`:""} · 전체 ${r.t}단계</small></div>`}).join("")}</div>`:`<p class="sub">아직 채점 기록이 없어요.</p>`;
+ /* 사용자별 학습 진도 */
+ const uRows=M.map(m=>{const e=S.ext[m.id]||{},a=e.act||{},p=e.prog||{};let n=0,w=0,last=0;for(const k in a){const o=a[k]||{};n+=o.n||0;const dd=o.dd||{};for(const d in dd)if(d>=d7)w+=dd[d];last=Math.max(last,o.ts||0,o.ls||0)}
+   const chips=Object.entries(p).filter(([k,v])=>v[0]>0||a[k]).map(([k,[d,t]])=>`<span class="sdpc${d>=t?" ok":""}" title="${esc(CN(k))} ${d}/${t}">${esc(CN(k).replace(/기능사$|산업기사$/,""))} ${d}/${t}</span>`);
+   Object.keys(a).filter(k=>!p[k]&&(a[k]||{}).n).forEach(k=>chips.push(`<span class="sdpc gr" title="${esc(CN(k))} 실습 ${(a[k]||{}).n}회">${esc(CN(k).replace(/기능사$|산업기사$/,""))} ${(a[k]||{}).n}회</span>`));
+   return{m,n,w,last,chips,g:cls(m)}}).filter(u=>u.n||u.chips.length).sort((a,b)=>b.last-a.last||b.n-a.n);
+ const gN={sch:"우리학교",out:"외부",new:"미정",wait:"대기"};
+ /* 학교별 이용 현황: 우리학교(과·학년) / 외부 / 미정 */
+ const schG={};M.forEach(m=>{const g=cls(m),k=g==="sch"?`우리학교 · ${(m.school&&m.school.dept)||"?"} ${(m.school&&m.school.grade)||"?"}학년`:gN[g]||g;const r=schG[k]||(schG[k]={mem:0,a7:0,n:0,w:0,sum:0,pn:0});r.mem++;const e=S.ext[m.id];if(!e)return;
+   if(e.vis&&e.vis.some(d=>d>=d7))r.a7++;const a=e.act||{};for(const c in a){const o=a[c]||{};r.n+=o.n||0;const dd=o.dd||{};for(const d in dd)if(d>=d7)r.w+=dd[d]}const p=e.prog||{};for(const c in p){const[d,t]=p[c];if(t){r.sum+=d/t;r.pn++}}});
+ const schRows=Object.entries(schG).sort((a,b)=>b[1].mem-a[1].mem);
+ const schHTML=`<table class="sdtab"><tr><th>구분</th><th>회원</th><th>7일 활성</th><th>실습 (7일)</th><th>평균 진도</th></tr>${schRows.map(([k,r])=>`<tr><td>${esc(k)}</td><td>${r.mem}</td><td>${r.a7} <span class="sub">(${r.mem?Math.round(100*r.a7/r.mem):0}%)</span></td><td>${r.n} <span class="sub">(${r.w})</span></td><td>${r.pn?Math.round(100*r.sum/r.pn)+"%":"-"}</td></tr>`).join("")}</table>`;
+ const actNote=actFrom?`${actFrom.slice(5).replace("-","/")}부터 기록`:"오늘부터 쌓여요";
  /* 최근 가입 · 피드백 */
  const recent=M.slice().sort((a,b)=>kj(b)-kj(a)).slice(0,8);
  const fbs=[];M.forEach(m=>{const e=S.ext[m.id];if(e)(e.fb||[]).forEach(f=>fbs.push({...f,nick:m.nick||"(이름 없음)"}))});fbs.sort((a,b)=>b.t-a.t);
  const dt=t=>t?new Date(t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"-";
  const up=document.getElementById("sdup");if(up)up.textContent=new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 기준";
- box.innerHTML=`<div class="sdtiles">${tiles.map(([l,v,s])=>`<div class="sdtile"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}</div>
+ box.innerHTML=`<div class="sdtiles">${tiles.concat(tilesB()).map(([l,v,s])=>`<div class="sdtile"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}</div>
  <div class="sdgrid">
  <section class="sdcard sdwide"><h3>날짜별 가입 <small>최근 30일 · 30일 전까지 누적 ${before}명 → 지금 ${M.length}명</small></h3><svg viewBox="0 0 ${W} ${H}" class="sdchart" role="img" aria-label="최근 30일 날짜별 가입자 수">${grid}${bars}</svg></section>
  <section class="sdcard sdwide"><h3>날짜별 접속 <small>한국 시간 · 오늘 ${vToday.tot}명(재방문 ${vToday.re} · 신규 ${vToday.nw}) · 최근 7일 ${vWeek.size}명${visFirst?` · ${visFirst.slice(5).replace("-","/")}부터 기록`:" · 오늘부터 쌓여요"}</small>${ld}</h3>
@@ -4900,13 +4942,20 @@ function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!
   <p class="sub" style="font-size:12px;margin:6px 0 0">홍보 링크 뒤에 <code>?from=insta</code> · <code>?from=blog</code> · <code>?from=yt</code> 를 붙이면 여기서 나뉘어요. 게시물마다 <code>?from=insta_reel3</code>처럼 달면 게시물별로도 보여요.</p></section>
  <section class="sdcard"><h3>회원 분류</h3>${hbars(grpRows,M.length)}${deptRows.length?`<p class="sub" style="margin:8px 0 2px;font-size:12px">우리학교 과·학년</p>${hbars(deptRows,C.sch)}`:""}</section>
  <section class="sdcard"><h3>지금 보는 자격증${ld}</h3>${hbars(certRows,certRows.reduce((a,r)=>a+r[1],0))}</section>
+ <section class="sdcard sdwide"><h3>주간·월간 활성 사용자 <small>그날까지 7일·30일 안에 한 번이라도 접속한 회원 · 오늘 WAU ${wau} · MAU ${mau}</small>${ld}</h3>
+  <div class="sdlg"><span><i style="background:var(--sd-re)"></i>주간 활성 (7일)</span><span><i style="background:var(--sd-new)"></i>월간 활성 (30일)</span></div>
+  <svg viewBox="0 0 ${W} ${H}" class="sdchart" role="img" aria-label="최근 30일 주간·월간 활성 사용자 추이">${tGrid}<path d="${line("m")}" fill="none" stroke="var(--sd-new)" stroke-width="2" stroke-linejoin="round"/><path d="${line("w")}" fill="none" stroke="var(--sd-re)" stroke-width="2" stroke-linejoin="round"/>${tDot}${tLab}${tHit}</svg></section>
+ <section class="sdcard"><h3>종목별 실습 횟수 <small>종목 화면에 들어온 횟수 (30분 안에 다시 들어오면 1회) · ${actNote}</small>${ld}</h3>${hbars(sesRows,0)}</section>
+ <section class="sdcard"><h3>과제 완료율 <small>채점이 있는 종목만</small>${ld}</h3>${pcHTML}</section>
+ <section class="sdcard sdwide"><h3>학교별 이용 현황${ld}</h3>${schHTML}</section>
+ <section class="sdcard sdwide"><h3>사용자별 학습 진도 <small>${uRows.length}명 · 최근 실습 순</small>${ld}</h3>${uRows.length?`<table class="sdtab"><tr><th>닉네임</th><th>구분</th><th>실습</th><th>7일</th><th>마지막 실습</th><th>종목별 진도</th></tr>${uRows.slice(0,S.uAll?999:20).map(u=>`<tr><td>${esc(u.m.nick||"-")}</td><td>${gN[u.g]||""}</td><td>${u.n}</td><td>${u.w}</td><td>${dt(u.last)}</td><td class="sdpcs">${u.chips.join("")}</td></tr>`).join("")}</table>${uRows.length>20?`<button class="chip" id="sduall" style="align-self:flex-start">${S.uAll?"20명만 보기":`전체 ${uRows.length}명 보기`}</button>`:""}`:`<p class="sub">아직 실습 기록이 없어요. 오늘 업데이트부터 쌓여요.</p>`}</section>
  <section class="sdcard sdwide"><h3>최근 가입</h3><table class="sdtab"><tr><th>닉네임</th><th>가입</th><th>유입</th><th>마지막 접속</th></tr>${recent.map(m=>{const e=S.ext[m.id];const s=e?(e.src?(SI_SRC_NM[e.src.s]||e.src.s)+(e.src.tag?` (${esc(e.src.tag)})`:""):"기록 없음"):"…";return`<tr><td>${esc(m.nick||"-")}</td><td>${dt(kj(m))}</td><td>${s}</td><td>${dt(ks(m))}</td></tr>`}).join("")}</table></section>
  <section class="sdcard sdwide"><h3>피드백 <small>${fbs.length}개</small></h3>${fbs.length?`<div class="sdfb">${fbs.slice(0,40).map(f=>`<div class="sdfbi"><div><b>${esc(f.nick)}</b> <span class="sub">${SI_FB_T[f.ty]||""} · ${dt(f.t)}${f.cur&&typeof CERTS!=="undefined"&&CERTS[f.cur]?` · ${CERTS[f.cur].name}`:""}</span></div><p>${esc(f.text)}</p></div>`).join("")}</div>`:`<p class="sub">아직 받은 피드백이 없어요. 메일(${SI_FB_MAIL})로 온 건 메일함에서 봐요.</p>`}</section>
  <section class="sdcard sdwide"><details id="sdexd"${S.exOpen?" open":""}><summary><b>통계에서 뺄 계정 고르기</b> <span class="sub">지금 ${S.ex.size}명 (${S.on?"빼는 중":"스위치 꺼짐 — 모두 포함"})</span></summary>
   <p class="sub" style="font-size:12px;margin:6px 0">관리자(나)는 기본으로 빠져 있어요. 테스트로 만든 계정을 눌러서 노랗게 만들면 모든 통계에서 빠져요. 기록은 지워지지 않아요.</p>
   <div class="row" style="gap:5px">${S.all.slice().sort((a,b)=>(a.nick||"").localeCompare(b.nick||"","ko")).map(m=>`<button class="chip" data-sx="${m.id}" aria-pressed="${S.ex.has(m.id)}" ${m.id===FBU.uid?"disabled":""}>${esc(m.nick||"(이름 없음)")}${m.id===FBU.uid?" (나)":""}</button>`).join("")}</div></details></section>
  </div>`;
- const dd=document.getElementById("sdexd");if(dd)dd.ontoggle=()=>{S.exOpen=dd.open};
+ const dd=document.getElementById("sdexd");if(dd)dd.ontoggle=()=>{S.exOpen=dd.open};const ua=document.getElementById("sduall");if(ua)ua.onclick=()=>{S.uAll=!S.uAll;siDashDraw()};
  box.querySelectorAll("[data-sx]").forEach(b=>b.onclick=()=>{const id=b.dataset.sx;if(S.ex.has(id))S.ex.delete(id);else S.ex.add(id);S.saveCfg();siDashDraw()})}
 (()=>{const s=document.createElement("style");s.textContent=`
 .sidash{overflow:auto;--sd-re:#3164f4;--sd-new:#e39a12}
@@ -4927,6 +4976,7 @@ function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!
 .sdtab{border-collapse:collapse;width:100%;font-size:12.5px}.sdtab th,.sdtab td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.sdtab th{color:var(--muted);font-weight:500}
 .sdcard:has(.sdtab){overflow-x:auto}
 .sdfb{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}.sdfbi{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px}.sdfbi p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sdpcs{white-space:normal!important;min-width:180px}.sdpc{display:inline-block;margin:1px 4px 1px 0;padding:1px 7px;border-radius:999px;font-size:11.5px;background:var(--seg,var(--bg));color:var(--fg);white-space:nowrap}.sdpc.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);font-weight:700}.sdpc.gr{color:var(--muted)}
 #fbk textarea{min-height:90px}
 #sdex[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}#sdexd summary{cursor:pointer}#sdexd .chip[aria-pressed=true]{background:#ffd166;color:#1d2320;border-color:#e0b040}
 `;document.head.appendChild(s)})();
@@ -5655,6 +5705,9 @@ function exmFinish(k,reason){const A=copA(k),S=A.S,D=A.D,E=D.ex;if(!E)return;if(
 const K3G={G:null,cv:null,src:null,fail:false,VP:null,B:null,BT:null,BE:null,s:5,u:15,sc:null};
 /* u = 그림 단위 1칸이 3D에서 몇 칸인지 (자설기 15, 전기 벽판 6) */
 const k3w=(x,y,z)=>[x*K3G.u+500,250-z*K3G.u,y*K3G.u];
+/* 지난 장면에서 똑같이 그렸던 부품(같은 위치·크기·색)은 꼭짓점을 다시 계산하지 않고 복사만 함. 움직이는 부품만 새로 계산 */
+const K3MC={a:new Map(),b:new Map()};
+function k3glMemo(B,key,fn){const M=B.M,k=K3G.u+key+(M?"|"+M.join():"");let c=K3MC.b.get(k)||K3MC.a.get(k);if(c)B.put(c);else{const d0=B.dn,i0=B.ni,v0=B.v;fn();c=B.cut(d0,i0,v0)}K3MC.b.set(k,c)}
 function k3glCol(c){if(c[0]==="#"){const n=parseInt(c.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255,1]}const m=c.match(/[\d.]+/g)||[0,0,0];return[m[0]/255,m[1]/255,m[2]/255,m[3]==null?1:+m[3]]}
 /* 색으로 재질 정하기: 밝은 회색은 알루미늄, 나머지는 플라스틱·도장 */
 function k3glMat(B,col,gloss){const c=k3glCol(col),mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]);if(mx-mn<.1&&mx>.5&&mx<.93)B.set([c[0],c[1],c[2]],.85,gloss?.3:.42);else B.set([c[0],c[1],c[2]],0,gloss?.25:mx<.25?.5:.42);return c}
@@ -5708,8 +5761,8 @@ function k3glBegin(m,key){if(K3G.fail||typeof s3Init!=="function"||typeof G3M===
  K3G.sv=null;const C=k3glCam(true);K3G.VP=C.VP;K3G.eye=C.eye;K3G.D=C.D;K3G.s=C.s;
  /* 그리는 동안은 2D 캔버스(이름표)가 확대·이동 없이 화면 좌표 그대로 쓰게 함 */
  K3G.sv={z:K1V.z,px:K1V.px,py:K1V.py,S:K1V.S};K1V.z=1;K1V.px=0;K1V.py=0;K1V.S=K3G.s;
- K3G.B=s3B();K3G.BT=s3B();K3G.BE=s3B();K3G.glows=[];K3.gl=1;return true}
-function k3glEnd(m,reuse){K3.gl=0;const G=K3G.G,v=K3G.sv;K1V.z=v.z;K1V.px=v.px;K1V.py=v.py;K1V.S=v.S;K3G.sv=null;
+ K3G.B=K3G.pB?K3G.pB.reset():(K3G.pB=s3B());K3G.BT=K3G.pT?K3G.pT.reset():(K3G.pT=s3B());K3G.BE=K3G.pE?K3G.pE.reset():(K3G.pE=s3B());K3G.glows=[];K3.gl=1;return true}
+function k3glEnd(m,reuse){K3.gl=0;K3MC.a=K3MC.b;K3MC.b=new Map();const G=K3G.G,v=K3G.sv;K1V.z=v.z;K1V.px=v.px;K1V.py=v.py;K1V.S=v.S;K3G.sv=null;
  /* reuse: 모양이 그대로면 메시를 다시 만들지 않고 카메라만 바꿔 그림 */
  if(!reuse){G.mesh("dyn",K3G.B);G.mesh("em",K3G.BE);G.mesh("tr",K3G.BT)}G.bg=K3G.sc.bg();
  G.render([{k:"floor",tx:"floor",ns:1},{k:"k1st"},...(K3G.sc.ex||[]),{k:"dyn"},{k:"em",em:.9,ns:1},{k:"tr",a:.32,ns:1}],K3G.eye,K3G.VP,K3G.D*1.25+900)}
@@ -5726,23 +5779,25 @@ const k3glDot=(...a)=>k3glT(()=>k3glDot0(...a));
 const k3glHose=(...a)=>k3glT(()=>k3glHose0(...a));
 const k3glPiece=(...a)=>k3glT(()=>k3glPiece0(...a));
 /* ---- k3 그리기 함수들의 3D 판 ---- */
-function k3glBox0(x0,x1,y0,y1,z0,z1,col,o){o=o||{};const B=o.a!=null?K3G.BT:K3G.B;k3glMat(B,col);const a=k3w(x0,y0,z1),b=k3w(x1,y1,z0),mn=Math.min(b[0]-a[0],b[1]-a[1],b[2]-a[2]);B.box(a[0],a[1],a[2],b[0],b[1],b[2],mn>7?1:0)}
-function k3glCyl0(x,z,y0,y1,r,col,o){o=o||{};const B=o.a!=null?K3G.BT:o.em?K3G.BE:K3G.B,N=r>.7?22:14,w=k3w(x,y0,z),R=r*K3G.u,h=(y1-y0)*K3G.u,c=R>6&&o.a==null?Math.min(1,h*.3):0;k3glMat(B,col,o.gloss);
- B.at(G3M.tr(w[0],w[1],w[2]),()=>{B.lathe(c?[[R,0],[R,h-c],[R-c,h]]:[[R,0],[R,h]],N);const t=o.top?k3glCol(o.top):null;if(!(t&&t[3]<.05)&&o.a==null){if(o.top)k3glMat(B,o.top,o.gloss);B.lathe([[0,h],[R-c,h]],N)}});return k3glP(x,y1,z)}
-function k3glHcyl0(ax,c0,y,a0,a1,r,col,o){o=o||{};const B=o.a!=null?K3G.BT:K3G.B,a=ax==="z"?k3w(c0,y,a0):k3w(a0,y,c0),b=ax==="z"?k3w(c0,y,a1):k3w(a1,y,c0),L=Math.abs(a1-a0)*K3G.u,R=r*K3G.u,N=r>.7?20:14;k3glMat(B,col,o.thread);
- B.at(s3Al(a,s3V.sub(b,a)),()=>{B.lathe([[R,0],[R,L]],N);if(o.cap)k3glMat(B,o.cap);B.lathe([[0,0],[R,0]],N);B.lathe([[0,L],[R,L]],N)});return k3glP(...(ax==="z"?[c0,y,a1]:[a1,y,c0]))}
-function k3glLine30(P,col,w,o){o=o||{};const c=k3glCol(col);if(c[3]<.5)return;const B=o.dash?K3G.BE:K3G.B,r=Math.max(.7,w*1.5);B.set([c[0],c[1],c[2]],0,.45);for(let i=0;i<P.length-1;i++)B.rod(k3w(...P[i]),k3w(...P[i+1]),r,8)}
-function k3glPoly0(P,fill,o){const c=k3glCol(fill);if(c[3]<.4||P.length<3)return;const B=K3G.B,q=P.map(p=>k3w(p[0],p[1],p[2])),n=s3V.norm(s3V.cross(s3V.sub(q[1],q[0]),s3V.sub(q[2],q[0])));B.set([c[0],c[1],c[2]],0,.45);for(let i=1;i<q.length-1;i++)B.tri(q[0],q[i],q[i+1],n)}
+function k3glBox0(x0,x1,y0,y1,z0,z1,col,o){o=o||{};const B=o.a!=null?K3G.BT:K3G.B;k3glMemo(B,`b${x0},${x1},${y0},${y1},${z0},${z1},${col}`,()=>{k3glMat(B,col);const a=k3w(x0,y0,z1),b=k3w(x1,y1,z0),mn=Math.min(b[0]-a[0],b[1]-a[1],b[2]-a[2]);B.box(a[0],a[1],a[2],b[0],b[1],b[2],mn>7?1:0)})}
+function k3glCyl0(x,z,y0,y1,r,col,o){o=o||{};const B=o.a!=null?K3G.BT:o.em?K3G.BE:K3G.B,N=r>.7?22:14,w=k3w(x,y0,z),R=r*K3G.u,h=(y1-y0)*K3G.u,c=R>6&&o.a==null?Math.min(1,h*.3):0;
+ k3glMemo(B,`c${x},${z},${y0},${y1},${r},${col},${o.a},${o.top},${o.gloss}`,()=>{k3glMat(B,col,o.gloss);B.at(G3M.tr(w[0],w[1],w[2]),()=>{B.lathe(c?[[R,0],[R,h-c],[R-c,h]]:[[R,0],[R,h]],N);const t=o.top?k3glCol(o.top):null;if(!(t&&t[3]<.05)&&o.a==null){if(o.top)k3glMat(B,o.top,o.gloss);B.lathe([[0,h],[R-c,h]],N)}})});return k3glP(x,y1,z)}
+function k3glHcyl0(ax,c0,y,a0,a1,r,col,o){o=o||{};const B=o.a!=null?K3G.BT:K3G.B,a=ax==="z"?k3w(c0,y,a0):k3w(a0,y,c0),b=ax==="z"?k3w(c0,y,a1):k3w(a1,y,c0),L=Math.abs(a1-a0)*K3G.u,R=r*K3G.u,N=r>.7?20:14;
+ k3glMemo(B,`h${ax},${c0},${y},${a0},${a1},${r},${col},${o.cap},${o.thread}`,()=>{k3glMat(B,col,o.thread);B.at(s3Al(a,s3V.sub(b,a)),()=>{B.lathe([[R,0],[R,L]],N);if(o.cap)k3glMat(B,o.cap);B.lathe([[0,0],[R,0]],N);B.lathe([[0,L],[R,L]],N)})});return k3glP(...(ax==="z"?[c0,y,a1]:[a1,y,c0]))}
+function k3glLine30(P,col,w,o){o=o||{};const c=k3glCol(col);if(c[3]<.5)return;const B=o.dash?K3G.BE:K3G.B,r=Math.max(.7,w*1.5);k3glMemo(B,"l"+r+col+P.join(";"),()=>{B.set([c[0],c[1],c[2]],0,.45);for(let i=0;i<P.length-1;i++)B.rod(k3w(...P[i]),k3w(...P[i+1]),r,8)})}
+function k3glPoly0(P,fill,o){const c=k3glCol(fill);if(c[3]<.4||P.length<3)return;const B=K3G.B;k3glMemo(B,"p"+fill+P.join(";"),()=>{const q=P.map(p=>k3w(p[0],p[1],p[2])),n=s3V.norm(s3V.cross(s3V.sub(q[1],q[0]),s3V.sub(q[2],q[0])));B.set([c[0],c[1],c[2]],0,.45);for(let i=1;i<q.length-1;i++)B.tri(q[0],q[i],q[i+1],n)})}
 function k3glDisk(cx,cy,cz,n,r,col,o){const t=Math.abs(n[1])<.9?[0,1,0]:[1,0,0],u=k3n([n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]]),v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],P=[];
  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;P.push([cx+r*(u[0]*Math.cos(a)+v[0]*Math.sin(a)),cy+r*(u[1]*Math.cos(a)+v[1]*Math.sin(a)),cz+r*(u[2]*Math.cos(a)+v[2]*Math.sin(a))])}k3glPoly(P,col)}
 /* 빛 번짐은 3D 위에 겹친 2D 캔버스에 그림 */
 function k3glGlow(p,col,rad,w){if(w&&K3G.glows)K3G.glows.push({w,col,rad});const c0=k3glCol(col),k=c0.slice(0,3).map(v=>Math.round(v*255)).join(","),R=rad*K3G.s/12;K3.ops.push({d:p[2],f:c=>{const g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],R);g.addColorStop(0,`rgba(${k},.55)`);g.addColorStop(1,`rgba(${k},0)`);c.fillStyle=g;c.fillRect(p[0]-R,p[1]-R,R*2,R*2)}})}
-function k3glDot0(x,y,z,r,col,glow){const B=glow?K3G.BE:K3G.B,w=k3w(x,y,z),R=Math.max(1,r*2.4),c=k3glCol(col);B.set([c[0],c[1],c[2]],0,.3);B.at(G3M.tr(w[0],w[1],w[2]),()=>B.lathe([[0,-R],[R*.7,-R*.7],[R,0],[R*.7,R*.7],[0,R]],10,true));const p=k3glP(x,y,z);if(glow)k3glGlow(p,col,glow*1.6,[x,y,z]);return p}
-function k3glHose0(a,b,on,lift){const pts=[],N=18;for(let i=0;i<=N;i++){const u=i/N;pts.push(k3w(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(Math.PI*u)*lift*.24,a[2]+(b[2]-a[2])*u))}
+function k3glDot0(x,y,z,r,col,glow){const B=glow?K3G.BE:K3G.B,w=k3w(x,y,z),R=Math.max(1,r*2.4),c=k3glCol(col);k3glMemo(B,`d${x},${y},${z},${R},${col}`,()=>{B.set([c[0],c[1],c[2]],0,.3);B.at(G3M.tr(w[0],w[1],w[2]),()=>B.lathe([[0,-R],[R*.7,-R*.7],[R,0],[R*.7,R*.7],[0,R]],10,true))});const p=k3glP(x,y,z);if(glow)k3glGlow(p,col,glow*1.6,[x,y,z]);return p}
+function k3glHose0(a,b,on,lift){k3glMemo(K3G.B,"o"+a+";"+b+";"+!!on+";"+lift,()=>k3glHose1(a,b,on,lift))}
+function k3glHose1(a,b,on,lift){const pts=[],N=18;for(let i=0;i<=N;i++){const u=i/N;pts.push(k3w(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(Math.PI*u)*lift*.24,a[2]+(b[2]-a[2])*u))}
  /* 지름 6mm쯤 되는 우레탄 호스: 가늘고 살짝 반투명한 파랑, 끝에는 원터치 피팅 */
  const B=K3G.B;B.set(on?[.2,.62,.92]:[.07,.3,.66],0,.28);for(let i=0;i<N;i++)B.rod(pts[i],pts[i+1],1.9,8);B.set([.78,.8,.82],.9,.35);B.rod(pts[0],pts[1],2.9,8);B.rod(pts[N-1],pts[N],2.9,8)}
 /* 공작물: 스공기 공작물과 같은 비례·모양 (지름 36 : 높이 21, 모서리 모따기, 윗면 가운데 얕은 홈) */
-function k3glPiece0(cx,cz,y0,sc,m,d){const B=K3G.B,w=k3w(cx,y0,cz),k=sc*30/18;B.at(G3M.tr(w[0],w[1],w[2]),()=>{if(m)B.set([.8,.82,.84],1,.3);else B.set([.91,.34,.13],0,.42);
+function k3glPiece0(cx,cz,y0,sc,m,d){k3glMemo(K3G.B,`P${cx},${cz},${y0},${sc},${m},${d}`,()=>k3glPiece1(cx,cz,y0,sc,m,d))}
+function k3glPiece1(cx,cz,y0,sc,m,d){const B=K3G.B,w=k3w(cx,y0,cz),k=sc*30/18;B.at(G3M.tr(w[0],w[1],w[2]),()=>{if(m)B.set([.8,.82,.84],1,.3);else B.set([.91,.34,.13],0,.42);
   B.lathe([[0,0],[16.6,0],[18,1.4],[18,19.6],[16.6,21],[7,21],[7,19.4],[0,19.4]].map(([r,z])=>[r*k,z*k]),28);
   if(d)B.set([.1,.12,.14],0,.6);else if(m)B.set([.62,.64,.67],1,.3);else B.set([.74,.26,.09],0,.45);B.lathe([[0,19.5*k],[(d>1?6.8:d?5.6:6.6)*k,19.5*k]],18)})}
 function k3glLamp(x,z,y0,on,col){k3glCyl(x,z,y0,y0+2,1.05,on?col:"#56616a",{em:on,top:on?col:"#6f7b83"});if(on)k3glGlow(k3glP(x,y0+1,z),col,26,[x,y0+1,z])}
@@ -8679,7 +8734,7 @@ function b1Init(el){K1V=B1V;
     ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>g.addEventListener(ev,()=>b1Press(d,0)));g.addEventListener("contextmenu",e=>e.preventDefault())});
   el.querySelector("[data-ems]").addEventListener("click",ems);
   const me=PLM,loop=t=>{if(PLM!==me||!cv.isConnected)return;const s=PLS,anim=s.run||s.ems||s.cy.some((v,i)=>v>0&&v<1);
-    if((me.dirty||anim)&&t-me.last>30){me.last=t;me.dirty=0;b1Draw()}requestAnimationFrame(loop)};requestAnimationFrame(loop);b1Draw()}
+    if((me.dirty||anim)&&t-me.last>(me.gap||30)){me.last=t;me.dirty=0;const a=performance.now();b1Draw();const d=performance.now()-a;me.cost=me.cost?me.cost*.8+d*.2:d;me.gap=Math.max(30,Math.min(100,me.cost*2))}requestAnimationFrame(loop)};requestAnimationFrame(loop);b1Draw()}
 /* 스위치 누름: 최소 0.15초는 눌린 걸로 */
 function b1Press(d,on){const s=PLS;if(!s.b1)return;if(on){if(!s.run){plCap("먼저 아래 ▶ RUN을 눌러야 PLC가 돌아가요");return}if(s.cfg.sw[d]==null)plCap(`${B1_DEVNM(d)} 선이 PLC에 안 이어져 있어요 (조립 확인)`);s.sw[d]=1;s.swT=s.swT||{};s.swT[d]=performance.now()}
   else{const t=(s.swT||{})[d];if(!t)return;s.swT[d]=0;setTimeout(()=>{if(!s.swT[d]){s.sw[d]=0;b1Update()}},Math.max(0,150-(performance.now()-t)))}b1Update()}
@@ -9534,12 +9589,18 @@ function plK1Init(el){K1V=K1V_K1;
   el.querySelectorAll("[data-pb]").forEach(g=>{const n=+g.dataset.pb;g.addEventListener("pointerdown",e=>{e.preventDefault();plPress(n,e,g)});
     ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>g.addEventListener(ev,()=>plRelease(n)));g.addEventListener("contextmenu",e=>e.preventDefault())});
   el.querySelector("[data-ems]").addEventListener("click",()=>{PLS.ems=PLS.ems?0:1;plK1In(PLS);plCap(PLS.ems?"비상정지 눌림 (한 번 더 누르면 해제)":"비상정지 해제");plK1Update(1)});
-  const me=PLM,loop=t=>{if(PLM!==me||!cv.isConnected)return;const s=PLS,anim=s.run||s.ems||(s.fx&&s.fx.some(f=>performance.now()-f.t<K1_FXT));
-    if((me.dirty||anim)&&t-me.last>30){me.last=t;me.dirty=0;plK1Draw()}requestAnimationFrame(loop)};requestAnimationFrame(loop);plK1Draw();k1PbLabels();
+  /* 덜 끊기게: ① 움직이는 게 없으면(출력 전부 꺼짐 + 모양 그대로) 다시 안 그림 ② 그리는 데 오래 걸리는 폰은 그리는 간격을 벌려서 손가락 조작이 밀리지 않게 */
+  const k1sig=k1Sig;
+  const me=PLM,loop=t=>{if(PLM!==me||!cv.isConnected)return;const s=PLS,fx=s.fx&&s.fx.some(f=>performance.now()-f.t<K1_FXT);let anim=s.ems||fx;
+    if(!anim&&s.run&&!me.dirty&&t-me.last>(me.gap||30)){/* 시간에 따라 움직이는 건 드릴 가루뿐. 나머지는 상태가 바뀔 때만 */if(s.Y[KO.M1]&&s.st)anim=true;else{const g=k1sig(s);if(g!==me.sig)anim=true}}
+    if((me.dirty||anim)&&t-me.last>(me.gap||30)){me.last=t;me.dirty=0;const a=performance.now();plK1Draw();const d=performance.now()-a;me.cost=me.cost?me.cost*.8+d*.2:d;me.gap=Math.max(30,Math.min(100,me.cost*2));me.sig=k1sig(s)}requestAnimationFrame(loop)};requestAnimationFrame(loop);plK1Draw();k1PbLabels();
 }
 function plK1Update(force){const s=PLS,m=PLM;if(!m||!m.cv)return;
   m.pan.querySelectorAll("[data-pb]").forEach(b=>{b.classList.toggle("on",!!s.X[+b.dataset.pb]);b.classList.toggle("off",!s.run)});
-  m.pan.querySelector("[data-ems]").classList.toggle("on",!!s.ems);m.dirty=1;if(force)plK1Draw()}
+  m.pan.querySelector("[data-ems]").classList.toggle("on",!!s.ems);
+  /* 화면에 보이는 게 바뀌었을 때만 다시 그리라고 표시 (RUN 중 대기 상태에서 쉬게) */
+  if(force){m.dirty=1;plK1Draw()}else{const g=k1Sig(s);if(g!==m.usig){m.usig=g;m.dirty=1}}}
+function k1Sig(s){let k=s.ems?"E":"";try{k+=JSON.stringify([s.cyl,s.Y,s.X,s.mag,s.conv,s.outb,s.stor,s.bad,s.st,s.feed,s.run,s.v1,s.rot,s.belt,typeof K1C!=="undefined"?[K1C.fault,K1C.st,K1C.mode]:0])}catch(e){k+=Math.random()}return k}
 
 /* ---------- 정답 래더 (스텝 방식) ----------
    X0 LS1 공급후진  X1 LS2 공급전진  X2 LS3 가공상승  X3 LS4 가공하강  X4 LS5 송출후진  X5 LS6 송출전진  X6 LS7 배출후진  X7 LS8 배출전진
@@ -10018,7 +10079,11 @@ const K1_ST=[
   tip:"하강 스텝(M12)의 시작 조건에 병렬 한 줄, 다음 스텝(M15) 조건을 '단속이거나 2번 했거나'로 바꿔요.",demo:"yeon"},
  {t:"부가조건 3 · 비상정지",s:"부가 3 · 비상",pb:"비상",need:["초기화 상태","테스트동작 (PB1)","단속동작 (PB2)","연속동작 (PB3)","부가조건 1 (램프)","부가조건 2 (가공 2회)","부가조건 3 (비상정지)"],d:"<b>비상정지</b>를 누르면 그 상태로 멈추고 적색이 깜빡여요. 풀면 2초 뒤에 초기화돼요.",
   how:["비상정지를 M30으로 기억 (풀어도 초기화 전까지 유지)","모든 스텝이 다음으로 넘어가는 조건에 <b>/M30</b>을 직렬로","드릴·컨베이어·녹색·황색 출력에 /M30, 적색은 M30과 깜빡이","풀고 2초(T5) 뒤 초기화 신호 M31 → 모든 스텝 끄고 공급 후진"],
-  tip:"실제 양솔 밸브는 순간 신호로는 안 움직여요. 공급이 다 들어올 때까지(LS1) 후진 출력을 유지해요 (M33).",demo:"ems"}];
+  tip:"실제 양솔 밸브는 순간 신호로는 안 움직여요. 공급이 다 들어올 때까지(LS1) 후진 출력을 유지해요 (M33).",demo:"ems"},
+ /* 2-1과제 전체 연습: 단계로 나누지 않고 빈 래더에서 시험처럼 처음부터 끝까지 */
+ {t:"2-1과제 전체 연습",s:"전체 연습",full:1,pb:"",need:["초기화 상태","테스트동작 (PB1)","단속동작 (PB2)","연속동작 (PB3)","부가조건 1 (램프)","부가조건 2 (가공 2회)","부가조건 3 (비상정지)"],d:"시험처럼 <b>빈 래더에서 시작해서</b> 테스트·단속·연속동작과 부가조건 1~3을 <b>한 번에 다</b> 짜요. 채점도 일곱 항목을 한꺼번에 해요.",
+  how:["원위치(M28)·동작 중(M27) 같은 공통 줄부터","테스트동작 스텝 M40~M47","단속·연속 스텝 M10~M25, 연속 모드 M1","부가조건: 램프(M22·M24, 깜빡이 T10·T11) → 가공 2회(M20) → 비상정지(M30·M31·M33)","출력(Y)은 맨 아래에 모아서 한 번씩만"],
+  tip:"막히면 1~6단계로 돌아가서 그 부분만 다시 연습하고 와요. 시간을 재면서 여러 번 해 보면 시험장에서 손이 먼저 움직여요.",demo:"yeon"}];
 const K1_MIS=[["view","3D 실습대를 돌려 보고 시점 버튼 눌러 보기"],["demo","정답 시연으로 정상 동작 보기"],["man","수동 모드에서 출력(Y) 하나 켜서 실린더 움직여 보기"],["force","I/O 모니터에서 센서 하나 강제 ON·OFF 해 보기"],
  ["st1","1단계 테스트동작 통과"],["st3","3단계 연속동작까지 통과"],["all","6단계 전부 통과"],["gx","GX Works2로 가져갈 파일 만들어 보기"]];
 const K1W_TABS=[["task","과제"],["lad","래더"],["io","I/O"],["more","더보기"]];
@@ -10030,7 +10095,7 @@ function k1StartView(p,tabs){k1wsCss();const done=PL.k1done||{},st=k1St(),n=K1_S
    <div class="row"><button class="btn pri" id="k1open">🏭 실습대 열기</button></div>
    <div class="k1ord"><b>📋 하는 순서</b>${k1OrderHTML()}</div>
    <div class="k1wsteps">${K1_ST.map((x,i)=>`<div class="k1wstp${done[i]?" ok":""}" aria-pressed="${i===st}"><i>${done[i]?"✓":i+1}</i>${x.t}</div>`).join("")}</div>
-   <p class="sub" style="margin:0">테스트동작부터 한 단계씩 더해 가요. 단계마다 채점받아요.</p>
+   <p class="sub" style="margin:0">테스트동작부터 한 단계씩 더해 가요. 단계마다 채점받아요. 다 되면 <b>2-1과제 전체 연습</b>에서 빈 래더로 처음부터 끝까지 한 번에 짜 봐요.</p>
    <details class="exp" style="margin:0"><summary><b>🎯 미션 ${nm}/${K1_MIS.length}</b></summary><div style="margin-top:6px">${k1MisHTML().replace('id="k1wmis"','')}</div></details>
    <details class="exp" style="margin:0"><summary><b>PLC 입출력 할당</b></summary><div style="margin-top:6px">${k1IoTable()}</div></details>
    <details class="exp" style="margin:0"><summary><b>학교 실제 장비로 옮길 때</b></summary><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">
@@ -10075,9 +10140,9 @@ function k1wsLesson(el){if(!k1wsOn()){el.innerHTML="";return}
   const st=k1St(),T=K1_ST[st],done=PL.k1done||{},hasBak=!!PL.t1bak,nm=K1_MIS.filter(m=>(PL.k1mis||{})[m[0]]).length,mineN=k1MineN();
   el.innerHTML=`<div data-kp="task">
     <div class="k1wsteps">${K1_ST.map((x,i)=>`<button class="k1wstp${done[i]?" ok":""}" data-kst="${i}" aria-pressed="${i===st}"><i>${done[i]?"✓":i+1}</i>${x.s||x.t}</button>`).join("")}</div>
-    <div class="k1wcard"><b>${st+1}단계 · ${T.t}${T.pb?`<small>${T.pb}</small>`:""}</b><p>${T.d}</p>
+    <div class="k1wcard"><b>${T.full?"":`${st+1}단계 · `}${T.t}${T.pb?`<small>${T.pb}</small>`:""}</b><p>${T.d}</p>${T.full?k1FullHTML():""}
      <p class="tip">${mineN?`지금 내 래더: ${mineN}줄`:"아직 래더가 비어 있어요. 이 단계 동작을 <b>래더 탭에서 직접 짜요.</b>"}</p>
-     <div class="row"><button class="btn" id="k1wd1">▶ 시연 보기</button><button class="btn pri" id="k1wgo">✏️ 래더 짜기</button><button class="btn" id="k1wg1">채점</button></div><div id="k1wr1">${k1StResHTML(st)}</div>
+     <div class="row"><button class="btn" id="k1wd1">▶ 시연 보기</button><button class="btn pri" id="k1wgo">✏️ 래더 짜기</button><button class="btn" id="k1wg1">${T.full?"전체 채점":"채점"}</button></div><div id="k1wr1">${k1StResHTML(st)}</div>
      <details><summary>어떻게 짜요? · 막혔어요</summary><ol style="margin-top:6px">${T.how.map(h=>`<li>${h}</li>`).join("")}</ol><p class="tip" style="margin-top:6px">💡 ${T.tip}</p>
       <div class="row" style="margin-top:8px"><button class="btn" id="k1wco">🧭 한 줄씩 따라 짜기</button><button class="btn" id="k1ws1">정답 넣기</button>${hasBak?`<button class="btn" id="plbak">↩ 내 래더로</button>`:""}</div></details></div>
     <details><summary>문제 전체 보기</summary><div class="plg" style="margin-top:8px"><section>
@@ -10112,19 +10177,28 @@ function k1wsLesson(el){if(!k1wsOn()){el.innerHTML="";return}
   $("#k1wco").onclick=()=>{k1wsTab("lad");const c=document.querySelector('#plcoach [data-co="on"]');if(c)c.click()};
   $("#k1wd1").onclick=()=>k1wsDemo(T.demo);
   const put=spec=>{K1DBAK=null;const mine=JSON.stringify(PL.progs.t1);if(PL.progs.t1.some(r=>r.out||r.cells.length))PL.t1bak=JSON.parse(mine);plSetR(plSpec(spec));K1RES=null;plSave();plRun(false);plDrawLesson();plRefresh()};
-  $("#k1ws1").onclick=()=>{put(K1_SOL(st+1));const o=$("#k1wr1");if(o){o.innerHTML=`<p class="sub" style="margin:0">${st+1}단계 정답을 넣었어요. 래더 탭에서 읽어 보고, <b>↩ 내 래더로</b>를 누르면 내가 짜던 걸로 돌아가요.</p>`}};
-  $("#plsol").onclick=()=>{put(K1_SOL_SPEC);$("#plres").innerHTML=`<p class="sub" style="margin:0">전체 정답 래더를 넣었어요.</p>`};
+  k1FullBind(el);
+  $("#k1ws1").onclick=()=>{if(PL.k1fT0){PL.k1fT0=0;plSave()}put(K1_SOL(st+1));const o=$("#k1wr1");if(o){o.innerHTML=`<p class="sub" style="margin:0">${T.full?"전체":st+1+"단계"} 정답을 넣었어요. 래더 탭에서 읽어 보고, <b>↩ 내 래더로</b>를 누르면 내가 짜던 걸로 돌아가요.</p>`}};
+  $("#plsol").onclick=()=>{if(PL.k1fT0){PL.k1fT0=0;plSave()}put(K1_SOL_SPEC);$("#plres").innerHTML=`<p class="sub" style="margin:0">전체 정답 래더를 넣었어요.</p>`};
   $("#plclr").onclick=()=>{if(PL.progs.t1.some(r=>r.out||r.cells.length))PL.t1bak=JSON.parse(JSON.stringify(PL.progs.t1));plSetR([{cells:[],out:null}]);K1RES=null;plSave();plRun(false);plDrawLesson();plRefresh()};
   const bk=$("#plbak");if(bk)bk.onclick=()=>{plSetR(PL.t1bak);PL.t1bak=null;K1RES=null;plSave();plRun(false);plDrawLesson();plRefresh()};
   k1wsLadHead();k1CtlBind(el)}
+/* 2-1과제 전체 연습: 시간 재기 + 처음부터 */
+let K1FTI=0;
+function k1FullFmt(ms){const s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);return(m>=60?Math.floor(m/60)+"시간 "+(m%60)+"분":m+"분")+" "+String(s%60).padStart(2,"0")+"초"}
+function k1FullHTML(){const run=!!PL.k1fT0,best=PL.k1fBest;return`<div class="row" style="align-items:center;gap:8px;margin:2px 0 6px"><button class="btn${run?"":" pri"}" id="k1fgo">${run?"처음부터 다시":"빈 래더로 시작 (시간 재기)"}</button><span class="sub" id="k1ftm" style="margin:0;font-variant-numeric:tabular-nums">${run?"경과 "+k1FullFmt(Date.now()-PL.k1fT0):PL.k1fT?"지난 기록 "+k1FullFmt(PL.k1fT):"아직 시작 전이에요"}</span></div>${best?`<p class="sub" style="margin:0 0 6px">가장 빨리 통과한 기록: <b>${k1FullFmt(best)}</b></p>`:""}`}
+function k1FullBind(el){const b=el.querySelector("#k1fgo");clearInterval(K1FTI);if(!b)return;
+  b.onclick=()=>{if(PL.progs.t1.some(r=>r.out||r.cells.length))PL.t1bak=JSON.parse(JSON.stringify(PL.progs.t1));plSetR([{cells:[],out:null}]);K1RES=null;PL.k1fT0=Date.now();PL.k1fT=0;plSave();plRun(false);plDrawLesson();plRefresh();plCap("빈 래더에서 시작해요. 시간을 재고 있어요")};
+  if(PL.k1fT0)K1FTI=setInterval(()=>{const e=document.getElementById("k1ftm");if(!e||!e.isConnected||!PL.k1fT0){clearInterval(K1FTI);return}e.textContent="경과 "+k1FullFmt(Date.now()-PL.k1fT0)},1000)}
 function k1MineN(){return ((PL.progs&&PL.progs.t1)||[]).filter(r=>r.out&&r.out.ad).length}
 function k1StResHTML(st){const R=K1RES;if(!R||R._st!==st)return"";const T=K1_ST[st],S=R.filter(r=>T.need.includes(r.n)),ok=S.length===T.need.length&&S.every(r=>r.ok),bad=S.find(r=>!r.ok);
+  if(T.full){const n=S.filter(r=>r.ok).length,tm=ok&&PL.k1fT?` · 걸린 시간 ${k1FullFmt(PL.k1fT)}`:"";return`<p class="verdict ${ok?"ok":"no"}" style="margin:0">${ok?`2-1과제 전체 통과! 🎉${tm}`:`${n} / ${T.need.length} 통과`}</p><ul class="res">${T.need.map(nm=>{const r=S.find(x=>x.n===nm);return`<li class="${r&&r.ok?"":"w"}" style="white-space:pre-line">${r&&r.ok?"✅":"❌"} <b>${nm}</b>${r&&!r.ok?": "+esc(r.msg):""}</li>`}).join("")}</ul>`}
   return`<p class="verdict ${ok?"ok":"no"}" style="margin:0">${ok?`${st+1}단계 통과! 🎉`:"아직이에요"}</p>${bad?`<ul class="res"><li class="w" style="white-space:pre-line">❌ <b>${bad.n}</b>: ${esc(bad.msg)}</li></ul>`:""}${ok&&st<K1_ST.length-1?`<div class="row"><button class="btn pri" data-k1next="${st+1}">다음 단계 → ${K1_ST[st+1].t}</button></div>`:""}`}
 function k1wsGrade(after){setTimeout(()=>{let R;try{R=plK1Grade()}catch(e){R=[{n:"채점",ok:false,msg:"채점 중 오류: "+e.message}]}K1RES=R;k1StMark(R);after(R)},30)}
 function k1wsGradeSt(box){const st=k1St(),T=K1_ST[st],o=document.getElementById(box);
   if(!k1MineN()){if(o)o.innerHTML=`<p class="verdict no" style="margin:0">래더가 비어 있어요</p><p class="sub" style="margin:0">래더 탭에서 먼저 짜고, <b>F4 변환 → PLC 쓰기</b>를 한 다음 채점해요.</p>`;return}
   if(o)o.innerHTML=`<p class="sub">가상으로 돌려보는 중...</p>`;
-  k1wsGrade(R=>{R._st=st;plDrawLesson();const el=document.getElementById(box);if(el)el.scrollIntoView({block:"nearest"});const bad=R.find(r=>!r.ok&&T.need.includes(r.n));if(bad)addNote(`[PLC 과제① ${st+1}단계 ${bad.n}] ${bad.msg}`)})}
+  k1wsGrade(R=>{R._st=st;if(T.full&&PL.k1fT0&&T.need.every(n=>{const r=R.find(x=>x.n===n);return r&&r.ok})){PL.k1fT=Date.now()-PL.k1fT0;PL.k1fT0=0;if(!PL.k1fBest||PL.k1fT<PL.k1fBest)PL.k1fBest=PL.k1fT;plSave()}plDrawLesson();const el=document.getElementById(box);if(el)el.scrollIntoView({block:"nearest"});const bad=R.find(r=>!r.ok&&T.need.includes(r.n));if(bad)addNote(`[PLC 과제① ${T.full?"전체 연습":st+1+"단계"} ${bad.n}] ${bad.msg}`)})}
 function k1wsOn(){return !!document.getElementById("k1ws")}
 function k1St(){return Math.max(0,Math.min(K1_ST.length-1,PL.k1st|0))}
 function k1StSol(){return K1_SOL(k1St()+1)}
@@ -10699,17 +10773,17 @@ function eq3Draw(){const E=EQ3;if(!E||!E.cv.isConnected)return;const M=E.M,c=M.c
   E.hits=hits;k3glEnd(M,reuse)}
 function eq3Sig(){const s=EQS;return s?JSON.stringify([s.pos,Object.keys(s.R||{}).filter(x=>s.R[x]),s.pb,s.cnt,!!s.short,EQ.sel,EQ.msel,EQ.pend,EQ.mv]):""}
 function eq3Go(to){const E=EQ3;if(!E)return;E.tw={a:{yaw:EQ3V.yaw,pitch:EQ3V.pitch,z:EQ3V.z,px:EQ3V.px,py:EQ3V.py},b:to,t0:performance.now()};E.dirty=1}
-function eq3Tick(){const E=EQ3;if(!E||!E.cv.isConnected)return;if(!E.drag&&(Math.abs(E.box.clientWidth-E.cw)>2||Math.abs(E.box.clientHeight-E.ch)>2)&&E.box.clientHeight>=160){eq3Mount(E.box,E.o);return}if(E.tw){const u=Math.min(1,(performance.now()-E.tw.t0)/380),e=u<.5?2*u*u:1-2*(1-u)*(1-u);for(const k in E.tw.b)EQ3V[k]=E.tw.a[k]+(E.tw.b[k]-E.tw.a[k])*e;if(u>=1)E.tw=null;E.dirty=1}
+function eq3Tick(){const E=EQ3;if(!E||!E.cv.isConnected)return;if(!E.drag&&(Math.abs(E.box.clientWidth-(E.bw==null?E.cw:E.bw))>2||Math.abs(E.box.clientHeight-(E.bh==null?E.ch:E.bh))>2)&&E.box.clientHeight>=160){eq3Mount(E.box,E.o);return}if(E.tw){const u=Math.min(1,(performance.now()-E.tw.t0)/380),e=u<.5?2*u*u:1-2*(1-u)*(1-u);for(const k in E.tw.b)EQ3V[k]=E.tw.a[k]+(E.tw.b[k]-E.tw.a[k])*e;if(u>=1)E.tw=null;E.dirty=1}
   if(E.vel&&!E.drag){const v=E.vel;if(Math.abs(v.x)+Math.abs(v.y)<.15)E.vel=null;else{if(EQ3V.z>1.05){EQ3V.px+=v.x;EQ3V.py+=v.y}else{EQ3V.yaw=Math.max(-1.1,Math.min(1.1,EQ3V.yaw-v.x*.007));EQ3V.pitch=Math.max(0,Math.min(1.1,EQ3V.pitch+v.y*.005))}v.x*=.9;v.y*=.9;E.dirty=1}}
   const g=eq3Sig();if(E.dirty||g!==E.sig){E.sig=g;E.dirty=0;eq3Draw()}}
 /* box: #eqboard, o: {k, act(q,sk,pt), fail()} */
 function eq3Mount(box,o){const cw=Math.max(200,box.clientWidth),ch=Math.max(160,box.clientHeight);EQ3V.W=Math.round(cw/1.4);EQ3V.H=Math.round(EQ3V.W*ch/cw);
-  if(EQ3&&EQ3.cv.isConnected&&EQ3.k===o.k&&EQ3.cw===cw&&EQ3.ch===ch){EQ3.o=o;EQ3.o=o;EQ3.act=o.act;EQ3.fail=o.fail;EQ3.dirty=1;eq3Tick();return}
+  if(EQ3&&EQ3.cv.isConnected&&EQ3.k===o.k&&EQ3.cw===cw&&EQ3.ch===ch){EQ3.o=o;EQ3.o=o;EQ3.act=o.act;EQ3.fail=o.fail;EQ3.dirty=1;EQ3.bw=box.clientWidth;EQ3.bh=box.clientHeight;eq3Tick();return}
   box.innerHTML="";const ch2=Math.max(160,box.clientHeight),chU=ch2<ch?ch2:ch;if(chU!==ch){EQ3V.H=Math.round(EQ3V.W*chU/cw)}box.innerHTML=`<div id="eq3w" style="position:relative;width:${cw}px;height:${chU}px;overflow:hidden;background:#bcc6cf"><canvas id="eq3cv" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
     <div style="position:absolute;left:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap">${[["f","정면"],["d","비스듬히"],["r","랙"],["p","고정판"],["0","⟲"],["lab",EQ3V.lab?"이름 끔":"이름 켬"]].map(([v,l])=>`<button class="eqwsb" data-e3="${v}" style="padding:4px 8px;font-size:12px">${l}</button>`).join("")}</div></div>`;
   const cv=box.querySelector("#eq3cv"),dp=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(cw*dp);cv.height=Math.round(chU*dp);const dpr=cv.width/EQ3V.W;
   /* 글자·선은 화면 해상도 그대로, 3D는 최대 2배까지 (선명하게) */
-  const E=EQ3={cv,box,o,k:o.k,cw,ch:chU,M:{cv,ctx:cv.getContext("2d"),dpr,rs:Math.min(1,2/dp)},act:o.act,fail:o.fail,dirty:1,sig:"",hits:[]};
+  const E=EQ3={cv,box,o,k:o.k,cw,ch:chU,M:{cv,ctx:cv.getContext("2d"),dpr,rs:Math.min(1,2/dp)},act:o.act,fail:o.fail,dirty:1,sig:"",hits:[]};E.bw=box.clientWidth;E.bh=box.clientHeight;
   const loc=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*EQ3V.W/r.width,(e.clientY-r.top)*EQ3V.H/r.height]};
   const focus=(x,y,z)=>{EQ3V.z=1;EQ3V.px=0;EQ3V.py=0;const q=eq3Scr(x,y,0);EQ3V.z=z;EQ3V.px=EQ3V.W/2-q[0]*z;EQ3V.py=EQ3V.H/2-q[1]*z};
   box.querySelectorAll("[data-e3]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const v=b.dataset.e3;
@@ -12787,14 +12861,24 @@ const s3Ortho=(l,r,b,t,n,f)=>[2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/
 const s3Rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]};
 const s3Rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]};
 /* 메시 만들기: 점(위치 3 · 법선 3 · 색 3 · 금속/거칠기 2 · UV 2) */
-function s3B(){const B={d:[],i:[],v:0,M:null,N:null,col:[1,1,1],mr:[0,.5]};
+const S3CS={};
+function s3B(){const B={d:new Float32Array(13*2048),dn:0,i:new Uint32Array(8192),ni:0,v:0,M:null,N:null,col:[1,1,1],mr:[0,.5]};
+ /* 꼭짓점·삼각형을 일반 배열 대신 미리 잡아 둔 숫자 버퍼에 씀 (매 장면 새로 만들 때 훨씬 빠르고 메모리 청소가 덜 생김) */
+ const gd=n=>{if(B.dn+n>B.d.length){const t=new Float32Array(Math.max(B.d.length*2,B.dn+n));t.set(B.d.subarray(0,B.dn));B.d=t}},gi=n=>{if(B.ni+n>B.i.length){const t=new Uint32Array(Math.max(B.i.length*2,B.ni+n));t.set(B.i.subarray(0,B.ni));B.i=t}};
+ B.reset=()=>{B.dn=0;B.ni=0;B.v=0;B.M=null;B.N=null;return B};
+ /* 이미 만든 조각 떼어 두기 / 다시 붙이기 (모양이 그대로인 부품은 계산 없이 복사만) */
+ B.cut=(d0,i0,v0)=>{const n=B.ni-i0,ix=new Uint32Array(n);for(let j=0;j<n;j++)ix[j]=B.i[i0+j]-v0;return{d:B.d.slice(d0,B.dn),i:ix,nv:B.v-v0}};
+ B.put=c=>{const n=c.i.length,v=B.v;gd(c.d.length);B.d.set(c.d,B.dn);B.dn+=c.d.length;gi(n);const I=B.i,o=B.ni,ci=c.i;for(let j=0;j<n;j++)I[o+j]=ci[j]+v;B.ni=o+n;B.v=v+c.nv};
  B.set=(col,met,ro)=>{B.col=col;B.mr=[met||0,ro==null?.5:ro];return B};
  B.vert=(p,n,uv)=>{const M=B.M;if(M){const N=B.N;p=[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
    n=s3V.norm([N[0]*n[0]+N[3]*n[1]+N[6]*n[2],N[1]*n[0]+N[4]*n[1]+N[7]*n[2],N[2]*n[0]+N[5]*n[1]+N[8]*n[2]])}
-  B.d.push(p[0],p[1],p[2],n[0],n[1],n[2],B.col[0],B.col[1],B.col[2],B.mr[0],B.mr[1],uv?uv[0]:0,uv?uv[1]:0);return B.v++};
+  gd(13);const d=B.d,o=B.dn,C=B.col,R=B.mr;d[o]=p[0];d[o+1]=p[1];d[o+2]=p[2];d[o+3]=n[0];d[o+4]=n[1];d[o+5]=n[2];d[o+6]=C[0];d[o+7]=C[1];d[o+8]=C[2];d[o+9]=R[0];d[o+10]=R[1];d[o+11]=uv?uv[0]:0;d[o+12]=uv?uv[1]:0;B.dn=o+13;return B.v++};
+ /* 숫자만 받는 빠른 꼭짓점 (배열을 새로 만들지 않음): 회전체처럼 꼭짓점이 많은 도형용 */
+ B.v3=(px,py,pz,nx,ny,nz,u,v)=>{const M=B.M;if(M){const N=B.N,x=M[0]*px+M[4]*py+M[8]*pz+M[12],y=M[1]*px+M[5]*py+M[9]*pz+M[13],z=M[2]*px+M[6]*py+M[10]*pz+M[14],a=N[0]*nx+N[3]*ny+N[6]*nz,b=N[1]*nx+N[4]*ny+N[7]*nz,c=N[2]*nx+N[5]*ny+N[8]*nz,l=Math.sqrt(a*a+b*b+c*c)||1;px=x;py=y;pz=z;nx=a/l;ny=b/l;nz=c/l}
+  gd(13);const d=B.d,o=B.dn,C=B.col,R=B.mr;d[o]=px;d[o+1]=py;d[o+2]=pz;d[o+3]=nx;d[o+4]=ny;d[o+5]=nz;d[o+6]=C[0];d[o+7]=C[1];d[o+8]=C[2];d[o+9]=R[0];d[o+10]=R[1];d[o+11]=u;d[o+12]=v;B.dn=o+13;return B.v++};
  B.at=(M,fn)=>{const pm=B.M,pn=B.N;B.M=pm?G3M.mul(pm,M):M;B.N=s3NM(B.M);fn();B.M=pm;B.N=pn};
- B.tri=(a,b,c,n)=>{const k=B.v;B.vert(a,n);B.vert(b,n);B.vert(c,n);B.i.push(k,k+1,k+2)};
- B.quad=(a,b,c,d,n,uv)=>{const k=B.v;[a,b,c,d].forEach((q,j)=>B.vert(q,n,uv&&uv[j]));B.i.push(k,k+1,k+2,k,k+2,k+3)};
+ B.tri=(a,b,c,n)=>{const k=B.v;B.vert(a,n);B.vert(b,n);B.vert(c,n);gi(3);const I=B.i,o=B.ni;I[o]=k;I[o+1]=k+1;I[o+2]=k+2;B.ni=o+3};
+ B.quad=(a,b,c,d,n,uv)=>{const k=B.v;B.vert(a,n,uv&&uv[0]);B.vert(b,n,uv&&uv[1]);B.vert(c,n,uv&&uv[2]);B.vert(d,n,uv&&uv[3]);gi(6);const I=B.i,o=B.ni;I[o]=k;I[o+1]=k+1;I[o+2]=k+2;I[o+3]=k;I[o+4]=k+2;I[o+5]=k+3;B.ni=o+6};
  /* 모서리를 깎은 상자 (r=0이면 그냥 상자) */
  B.box=(x0,y0,z0,x1,y1,z1,r)=>{const c=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],h=[Math.abs(x1-x0)/2,Math.abs(y1-y0)/2,Math.abs(z1-z0)/2];r=Math.min(r||0,h[0]*.98,h[1]*.98,h[2]*.98);
   const P=(s,k)=>[0,1,2].map(i=>c[i]+s[i]*(i===k?h[i]:h[i]-r));
@@ -12805,8 +12889,9 @@ function s3B(){const B={d:[],i:[],v:0,M:null,N:null,col:[1,1,1],mr:[0,.5]};
  B.lathe=(pf,seg,sm)=>{seg=seg||24;const nP=pf.length,sn=[];for(let j=0;j<nP-1;j++){const dr=pf[j+1][0]-pf[j][0],dz=pf[j+1][1]-pf[j][1],l=Math.hypot(dr,dz)||1;sn.push([dz/l,-dr/l])}
   const av=(a,b)=>{const x=a[0]+b[0],y=a[1]+b[1],l=Math.hypot(x,y)||1;return[x/l,y/l]};
   for(let j=0;j<nP-1;j++){const n0=sm&&j>0?av(sn[j-1],sn[j]):sn[j],n1=sm&&j<nP-2?av(sn[j],sn[j+1]):sn[j],k=B.v;
-   for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,c=Math.cos(a),s=Math.sin(a);B.vert([pf[j][0]*c,pf[j][0]*s,pf[j][1]],[n0[0]*c,n0[0]*s,n0[1]],[i/seg,0]);B.vert([pf[j+1][0]*c,pf[j+1][0]*s,pf[j+1][1]],[n1[0]*c,n1[0]*s,n1[1]],[i/seg,1])}
-   for(let i=0;i<seg;i++){const a=k+i*2;B.i.push(a,a+2,a+1,a+1,a+2,a+3)}}};
+   const cs=S3CS[seg]||(S3CS[seg]=(()=>{const t=new Float64Array((seg+1)*2);for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2;t[i*2]=Math.cos(a);t[i*2+1]=Math.sin(a)}return t})()),r0=pf[j][0],z0=pf[j][1],r1=pf[j+1][0],z1=pf[j+1][1];
+   for(let i=0;i<=seg;i++){const c=cs[i*2],s=cs[i*2+1],u=i/seg;B.v3(r0*c,r0*s,z0,n0[0]*c,n0[0]*s,n0[1],u,0);B.v3(r1*c,r1*s,z1,n1[0]*c,n1[0]*s,n1[1],u,1)}
+   gi(seg*6);{const I=B.i;let o=B.ni;for(let i=0;i<seg;i++){const a=k+i*2;I[o]=a;I[o+1]=a+2;I[o+2]=a+1;I[o+3]=a+1;I[o+4]=a+2;I[o+5]=a+3;o+=6}B.ni=o}}};
  /* 원기둥 (Z축, 위아래 뚜껑, 모서리 c만큼 깎음) */
  B.cyl=(r,z0,z1,seg,c)=>{c=c||0;B.lathe(c?[[0,z0],[r-c,z0],[r,z0+c],[r,z1-c],[r-c,z1],[0,z1]]:[[0,z0],[r,z0],[r,z1],[0,z1]],seg)};
  /* 점 a→b 원기둥 */
@@ -12850,9 +12935,9 @@ function s3Init(cv){let gl=null;try{gl=cv.getContext("webgl",{antialias:true,alp
  const fbOk=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const G={gl,cv,meshes:{},texs:{},lost:false,bg:[.8,.83,.86],L:s3V.norm([-.42,-.5,1])};
  G.LVP=G3M.mul(s3Ortho(-800,800,-800,800,200,2600),G3M.look(s3V.add([500,250,-40],G.L,1400),[500,250,-40],[0,0,1]));
- G.mesh=(key,B)=>{const old=G.meshes[key];if(old){gl.deleteBuffer(old.vb);gl.deleteBuffer(old.ib)}if(!B||!B.i.length){delete G.meshes[key];return}
-  if(B.v>65535&&!u32)throw Error("mesh too big");const ix=B.v>65535?new Uint32Array(B.i):new Uint16Array(B.i);
-  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(B.d),gl.STATIC_DRAW);const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
+ G.mesh=(key,B)=>{const old=G.meshes[key];if(old){gl.deleteBuffer(old.vb);gl.deleteBuffer(old.ib)}if(!B||!B.ni){delete G.meshes[key];return}
+  if(B.v>65535&&!u32)throw Error("mesh too big");const ix=B.v>65535?B.i.subarray(0,B.ni):new Uint16Array(B.i.subarray(0,B.ni));
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,B.d.subarray(0,B.dn),gl.STATIC_DRAW);const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
   G.meshes[key]={vb,ib,cnt:ix.length,t:B.v>65535?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT}};
  /* 캔버스 그림 → 텍스처 (가로세로 2의 거듭제곱이면 반복·밉맵) */
  G.tex=(key,c,rep)=>{let t=G.texs[key];if(!t){t=G.texs[key]=gl.createTexture()}gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
@@ -13784,7 +13869,7 @@ const anim=c=>{const w=document.querySelector(".wrap");if(w)w.classList.remove("
 /* 내가 뭘 하다 말았는지 기억 */
 const canRec=()=>{try{return typeof AUTH!=="undefined"&&AUTH&&!AUTH.view&&typeof cur==="string"&&typeof CERTS!=="undefined"&&CERTS[cur]}catch(e){return false}};
 const act=()=>{try{const a=store.get("v3act",null);return a&&typeof a==="object"?a:{}}catch(e){return {}}};
-const rec=()=>{if(!isDet()||!canRec())return;try{const a=act(),o=a[cur]||{tabs:[]},now=Date.now();if(!Array.isArray(o.tabs))o.tabs=[];const has=o.tabs.includes(tab);if(o.tab===tab&&has&&now-(o.ts||0)<60000)return;o.ts=now;o.tab=tab;if(!has)o.tabs.push(tab);a[cur]=o;store.set("v3act",a)}catch(e){}};
+const rec=()=>{if(!isDet()||!canRec())return;try{const a=act(),o=a[cur]||{tabs:[]},now=Date.now();if(!Array.isArray(o.tabs))o.tabs=[];const has=o.tabs.includes(tab);if(o.tab===tab&&has&&now-(o.ts||0)<60000)return;o.ts=now;o.ls=now;o.tab=tab;if(!has)o.tabs.push(tab);a[cur]=o;store.set("v3act",a)}catch(e){}};
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));if(m<2)return"방금 전";if(m<60)return m+"분 전";const h=Math.round(m/60);if(h<24)return h+"시간 전";const d=Math.round(h/24);if(d===1)return"어제";if(d<30)return d+"일 전";return Math.round(d/30)+"달 전"};
 const rings=()=>{const cs=document.getElementById("certs");if(!cs||typeof TABS==="undefined")return;const a=act(),N=TABS.length,R=10,C=2*Math.PI*R;
   [...cs.children].forEach(c=>{const o=a[c.dataset.k];let n=o&&Array.isArray(o.tabs)?o.tabs.filter(t=>TABS.some(x=>x[0]===t)).length:0;let r=c.querySelector(".v3rg");
@@ -13805,7 +13890,11 @@ const dhead=()=>{let h=document.getElementById("v3dh");const tb=document.getElem
   h.style.cssText=c.getAttribute("style")||"";h.style.removeProperty("view-transition-name");
   h.innerHTML=`<button class="bk" type="button" aria-label="종목 고르기로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>${ci?`<span class="ci">${ci.innerHTML}</span>`:""}<div class="tt"><b>${nm?nm.textContent:""}</b><span>${sb?sb.textContent:""}</span></div>`;
   h.querySelector(".bk").onclick=()=>{if(pushed)history.back();else back()}};
-const inDet=()=>{dhead();if(isDet()){rec();return}homeY=scrollY;de.classList.add("v3det");anim("v3go");scrollTo(0,0);rec();
+/* 종목 화면에 들어올 때 실습 1회로 셈 (같은 종목에 30분 안에 다시 들어오면 같은 회차). 날짜도 남겨서 대시보드에서 종목별 횟수·활성 사용자를 봐요 */
+const sess=()=>{if(!canRec())return;try{const a=act(),o=a[cur]||{tabs:[]},now=Date.now(),day=new Date(now).toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"});
+  if(!o.ls||now-o.ls>18e5){o.n=(o.n||0)+1;o.dd=o.dd||{};o.dd[day]=(o.dd[day]||0)+1;const ks=Object.keys(o.dd).sort();if(ks.length>90)ks.slice(0,ks.length-90).forEach(k=>delete o.dd[k])}
+  o.ls=now;a[cur]=o;store.set("v3act",a)}catch(e){}};
+const inDet=()=>{dhead();if(isDet()){sess();rec();return}homeY=scrollY;de.classList.add("v3det");anim("v3go");scrollTo(0,0);sess();rec();
   try{history.pushState({v3det:1},"",location.pathname+location.search+"#"+(typeof cur==="string"?cur:"c"));pushed=true}catch(e){pushed=false}};
 const outDet=()=>{if(!isDet())return;de.classList.remove("v3det");pushed=false;anim("v3bk");scrollTo(0,homeY);requestAnimationFrame(()=>scrollTo(0,homeY));homeFx();
   try{if(/^#[a-z0-9]{2,12}$/.test(location.hash))history.replaceState(null,"",location.pathname+location.search)}catch(e){}};
