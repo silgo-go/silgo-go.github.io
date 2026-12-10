@@ -9045,11 +9045,228 @@ function b1RunView(box){const hw=b1HwGet();
   box.querySelector("#b1rc").onclick=()=>{PLS.rec=[];PLS.rt=0;B1RUN=null;box.querySelector("#b1rres").innerHTML="";plCap("기록을 지웠어요")}}
 function b1ResHTML2(R){const n=R.filter(r=>r.ok===true).length;return`<p style="margin:6px 0;font-weight:800">${n===R.length?"🎉 실행 채점 전부 통과!":`${n}/${R.length} 통과`}</p><ul class="res">${R.map(r=>`<li class="${r.ok===true?"ok":r.ok===false?"w":""}"><b>${r.ok===true?"✓":r.ok===false?"✗":"○"} ${esc(r.t)}</b><br><span class="sub">${esc(r.msg)}</span></li>`).join("")}</ul>`}
 
+/* ===== 반설기 [시험 1] 배관 3D 실습대: 도면 경로 · 튜브 벤딩 · 체결 · 누설 (스마트공장 3D 엔진 s3 재사용) ===== */
+/* 좌표 mm, Z가 위. 정면도 = -y 쪽에서 본 모습, 측면도 = -x 쪽에서 본 모습 */
+const B2D={R:15,SB:2,
+ p1:{o:[0,0,320],d:[[1,0,0],[0,0,-1],[1,0,0]],L:[100,100,150],n:"배관 1 · 밸브 너트 끝 → 엘보(A)"},
+ p2:{o:[250,0,220],d:[[0,0,-1],[0,1,0],[0,0,-1],[0,-1,0]],L:[50,100,100,150],n:"배관 2 · 엘보(A) → 레귤레이터(B) 너트 끝"},
+ /* 체결부: 너트 끝 E, 몸체에서 튜브 쪽으로 향하는 축 a, 풀어 둘 때 간격 배율 x */
+ J:[{E:[0,0,320],a:[1,0,0],x:1,m:[16,0,16],v:[-28,18]},{E:[227,0,220],a:[-1,0,0],x:1,m:[-20,0,18],v:[28,22]},{E:[250,0,197],a:[0,0,-1],x:.42,m:[16,0,-8],v:[36,6]},{E:[250,-50,70],a:[0,1,0],x:1,m:[0,20,18],v:[-62,24]}],
+ gP:{o:[-58,-8,400],r:30},gI:{o:[212,-104,114],r:18},gO:{o:[288,-104,114],r:18}};
+const B2GL={el:null,cv:null,G:null,fail:0,cam:null,goal:null,raf:0,dirty:1,anim:null,nd:{P:0,O:0,I:0},waitT0:0,lastSel:-1,lastTab:"",lastPh:"",pend:null,ptr:new Map(),tk:"",mk:[],vw:"iso"};
+const b2Rot=(v,k,t)=>{const c=Math.cos(t),s=Math.sin(t),d=k[0]*v[0]+k[1]*v[1]+k[2]*v[2],x=s3V.cross(k,v);return[v[0]*c+x[0]*s+k[0]*d*(1-c),v[1]*c+x[1]*s+k[1]*d*(1-c),v[2]*c+x[2]*s+k[2]*d*(1-c)]};
+const b2Len=v=>Math.hypot(v[0],v[1],v[2]);
+/* 꺾이는 점(중심선 교차점): 직선 길이 L, 실제로 굽은 각 A(도) */
+function b2Corners(D,L,A){const P=[D.o.slice()];let p=D.o.slice(),d=D.d[0].slice();
+ for(let i=0;i<L.length;i++){p=s3V.add(p,d,L[i]);P.push(p);if(i<L.length-1){const k=s3V.norm(s3V.cross(D.d[i],D.d[i+1]));d=s3V.norm(b2Rot(d,k,A[i]*Math.PI/180))}}return P}
+/* 교차점 → R 벤딩이 들어간 중심선 (양 끝은 이음쇠 안으로 e0·e1만큼 더 들어감) */
+function b2Center(P,R,e0,e1){const n=P.length,o=[];const u0=s3V.norm(s3V.sub(P[1],P[0]));o.push(s3V.add(P[0],u0,-e0));
+ for(let i=1;i<n-1;i++){const u=s3V.norm(s3V.sub(P[i],P[i-1])),w=s3V.norm(s3V.sub(P[i+1],P[i])),cs=Math.max(-1,Math.min(1,u[0]*w[0]+u[1]*w[1]+u[2]*w[2])),ph=Math.acos(cs);
+  if(ph<.01){o.push(P[i]);continue}
+  const l0=b2Len(s3V.sub(P[i],P[i-1])),l1=b2Len(s3V.sub(P[i+1],P[i])),t=Math.min(R*Math.tan(ph/2),l0*.49,l1*.49),r=t/Math.tan(ph/2);
+  const k=s3V.norm(s3V.cross(u,w)),q0=s3V.add(P[i],u,-t),nn=s3V.norm(s3V.sub(w,[u[0]*cs,u[1]*cs,u[2]*cs])),C=s3V.add(q0,nn,r),v0=s3V.sub(q0,C),m=Math.max(5,Math.ceil(ph/.1));
+  for(let j=0;j<=m;j++)o.push(s3V.add(C,b2Rot(v0,k,ph*j/m)))}
+ o.push(s3V.add(P[n-1],s3V.norm(s3V.sub(P[n-1],P[n-2])),e1));return o}
+/* 중심선을 따라 관 만들기 (평행 이동 틀로 비틀림 없음) */
+function b2Sweep(B,pts0,r,seg,cap){seg=seg||14;const pts=[pts0[0]];for(let i=1;i<pts0.length;i++)if(b2Len(s3V.sub(pts0[i],pts[pts.length-1]))>.05)pts.push(pts0[i]);
+ const n=pts.length;if(n<2)return;
+ let T=s3V.norm(s3V.sub(pts[1],pts[0])),N=s3V.norm(s3V.cross(Math.abs(T[2])<.9?[0,0,1]:[1,0,0],T));const k0=B.v;
+ for(let i=0;i<n;i++){const a=i>0?s3V.norm(s3V.sub(pts[i],pts[i-1])):null,b=i<n-1?s3V.norm(s3V.sub(pts[i+1],pts[i])):null,t=a&&b?s3V.norm(s3V.add(a,b)):(a||b);
+  const dn=N[0]*t[0]+N[1]*t[1]+N[2]*t[2];N=s3V.norm([N[0]-t[0]*dn,N[1]-t[1]*dn,N[2]-t[2]*dn]);const Bv=s3V.cross(t,N),p=pts[i];
+  for(let j=0;j<=seg;j++){const q=j/seg*Math.PI*2,c=Math.cos(q),s=Math.sin(q),nx=N[0]*c+Bv[0]*s,ny=N[1]*c+Bv[1]*s,nz=N[2]*c+Bv[2]*s;B.v3(p[0]+nx*r,p[1]+ny*r,p[2]+nz*r,nx,ny,nz,j/seg,i/(n-1))}}
+ for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=k0+i*(seg+1)+j,b=a+seg+1;b2Idx(B,a,b,a+1,a+1,b,b+1)}
+ if(cap){const end=(p,t,ri)=>{const c=B.col;const x=s3V.norm(s3V.cross(Math.abs(t[2])<.9?[0,0,1]:[1,0,0],t)),y=s3V.cross(t,x);
+   for(let j=0;j<seg;j++){const q0=j/seg*Math.PI*2,q1=(j+1)/seg*Math.PI*2,P=(q,rr)=>[p[0]+(x[0]*Math.cos(q)+y[0]*Math.sin(q))*rr,p[1]+(x[1]*Math.cos(q)+y[1]*Math.sin(q))*rr,p[2]+(x[2]*Math.cos(q)+y[2]*Math.sin(q))*rr];
+    B.quad(P(q0,ri),P(q1,ri),P(q1,r),P(q0,r),t);B.col=[.05,.05,.06];B.quad(p,P(q0,ri),P(q1,ri),p,t);B.col=c}};
+  end(pts[0],s3V.norm(s3V.sub(pts[0],pts[1])),r*.72);end(pts[n-1],s3V.norm(s3V.sub(pts[n-1],pts[n-2])),r*.72)}}
+/* 숫자 버퍼에 삼각형 두 개 바로 넣기 */
+function b2Idx(B,a,b,c,d,e,f){const k=B.ni;if(B.i.length<k+6){const t=new Uint32Array(B.i.length*2+6);t.set(B.i.subarray(0,k));B.i=t}const I=B.i;I[k]=a;I[k+1]=b;I[k+2]=c;I[k+3]=d;I[k+4]=e;I[k+5]=f;B.ni=k+6}
+function b2Spline(P,n){const o=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+ for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;o.push([0,1,2].map(k=>.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3)))}}o.push(P[P.length-1]);return o}
+/* 육각 (너트·몸체 육각부): 외접 반지름 R, 구멍 ri */
+function b2Hex(B,R,z0,z1,ri){const V=[];for(let i=0;i<6;i++){const a=i*Math.PI/3;V.push([Math.cos(a)*R,Math.sin(a)*R])}
+ for(let i=0;i<6;i++){const a=V[i],b=V[(i+1)%6],m=(i+.5)*Math.PI/3;B.quad([a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1],[Math.cos(m),Math.sin(m),0])}
+ const rr=a=>R*Math.cos(Math.PI/6)/Math.cos(((a+1e-9)%(Math.PI/3))-Math.PI/6);
+ for(const[z,s]of[[z0,-1],[z1,1]])for(let i=0;i<12;i++){const a0=i*Math.PI/6,a1=(i+1)*Math.PI/6,P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r,z];B.quad(P(a0,ri),P(a1,ri),P(a1,rr(a1)),P(a0,rr(a0)),[0,0,s])}
+ if(ri>0)B.lathe([[ri,z1],[ri,z0]],16)}
+/* 이음쇠 몸체 쪽 끝: 육각 + 수나사 (로컬 z=0이 나사 시작, 너트가 덮는 자리) */
+function b2Port(B){B.set([.8,.81,.83],1,.32);b2Hex(B,8.26,-4.2,0,3.3);const th=[[3.3,0],[5.9,0]];for(let z=0;z<9.4;z+=1.27)th.push([5.95,z+.1],[6.4,z+.55],[6.4,z+.72],[5.95,z+1.17]);th.push([5.6,10],[4.3,10.6],[3.3,10.6]);B.set([.76,.77,.79],1,.38);B.lathe(th,22)}
+const b2Fr=(o,a)=>s3Al(o,a,1,1);
+/* 계기 틀: 원점 o, 앞면이 -y를 봄, 위가 +z */
+const b2DF=o=>s3F(o,[1,0,0],[0,0,1],[0,-1,0]);
+function b2GaugeCase(B,g){B.at(b2DF(g.o),()=>{const r=g.r;B.set([.8,.81,.83],1,.28);B.lathe([[0,-14],[r+1,-14],[r+2.2,-12.5],[r+2.2,-1.5],[r+3.2,-.6],[r+3.2,1.6],[r+2.4,2.4],[r+.6,2.4],[r,1.4],[r,.2]],48);
+ B.set([.12,.12,.13],0,.6);B.cyl(r*.07,0,1.6,12)})}
+/* 계기판 그림 (텍스처) */
+function b2GaugeTex(max,maj,lblEv,minor,unit){const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d"),C=256,R=252;
+ x.fillStyle="#f4f3ee";x.beginPath();x.arc(C,C,R,0,7);x.fill();x.strokeStyle="#c9c9c2";x.lineWidth=6;x.stroke();
+ const ang=v=>(225-270*v/max)*Math.PI/180,P=(v,r)=>[C+Math.cos(ang(v))*r,C-Math.sin(ang(v))*r];x.lineCap="butt";x.strokeStyle="#1d1f22";
+ x.lineWidth=3;x.beginPath();x.arc(C,C,206,-225*Math.PI/180,45*Math.PI/180,false);x.stroke();
+ x.beginPath();for(let v=0;v<=max+1e-9;v+=minor){const[a,b]=P(v,206),[c2,d]=P(v,190);x.moveTo(a,b);x.lineTo(c2,d)}x.lineWidth=3;x.stroke();
+ x.beginPath();for(let v=0;v<=max+1e-9;v+=maj){const[a,b]=P(v,210),[c2,d]=P(v,172);x.moveTo(a,b);x.lineTo(c2,d)}x.lineWidth=7;x.stroke();
+ x.fillStyle="#1d1f22";x.font="600 40px system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";
+ for(let v=0,k=0;v<=max+1e-9;v+=maj,k++)if(k%lblEv===0){const[a,b]=P(v,132);x.fillText(String(+v.toFixed(2)),a,b)}
+ x.font="700 44px system-ui,sans-serif";x.fillText(unit,C,C+112);x.font="500 24px system-ui,sans-serif";x.fillStyle="#6d6f72";x.fillText("N₂",C,C-96);
+ return c}
+function b2Bend(pp){const u=B2&&B2.bend&&B2.bend[pp],D=B2D[pp];if(!u)return null;const f=v=>parseFloat(String(v==null?"":v).replace(",","."));
+ const L=D.L.map((_,i)=>f(u.L[i])),A=D.L.slice(1).map((_,i)=>f(u.A[i]));if(L.some(v=>!isFinite(v)||v<=0)||A.some(v=>!isFinite(v)))return null;
+ return{L:L.map(v=>Math.min(400,v)),A:A.map(v=>Math.max(0,Math.min(150,v-B2D.SB)))}}
+const b2Ext={p1:[12,0],p2:[0,12]};
+function b2TubePts(pp,user){const D=B2D[pp],u=user?b2Bend(pp):null;const P=u?b2Corners(D,u.L,u.A):b2Corners(D,D.L,D.L.slice(1).map(()=>90));return{P,c:b2Center(P,B2D.R,b2Ext[pp][0],b2Ext[pp][1])}}
+/* 고정된 장면: 작업대 · 판 · 밸브와 압력계(P) · 엘보(A) · 레귤레이터(B) · 질소 용기 · 호스 */
+function b2glScene(G){const B=s3B(),port=(E,a)=>B.at(b2Fr(s3V.add(E,a,-11),a),()=>b2Port(B));
+ B.set([.6,.62,.64],0,.85);B.box(-600,-500,-30,900,600,0);
+ B.set([.72,.74,.76],.55,.42);B.box(-120,-140,0,340,160,12,2);B.set([.3,.31,.33],.4,.6);for(let y=-120;y<=140;y+=40)B.box(-118,y-2.5,11.4,338,y+2.5,12.3);
+ /* 밸브 받침 · 밸브 몸체 · 손잡이 (몸통에 수직 = 잠김) */
+ B.set([.7,.72,.74],.6,.4);B.box(-38,-12,12,-20,12,308,1.5);B.box(-50,-30,12,-8,30,20,2);
+ B.set([.82,.83,.85],1,.3);B.box(-43,-12,308,-15,12,332,3);port(B2D.J[0].E,B2D.J[0].a);
+ B.rod([-43,0,320],[-58,0,320],6,20);B.box(-65,-7,313,-51,7,327,1.5);B.rod([-58,0,327],[-58,0,370],4.5,16);B.at(b2Fr([-58,0,356],[0,0,1]),()=>b2Hex(B,8,0,8,0));
+ B.rod([-29,0,332],[-29,0,342],4,16);B.set([.75,.12,.1],0,.55);B.box(-32.5,-4,341,-25.5,46,346,2.5);
+ b2GaugeCase(B,B2D.gP);
+ /* 유니언 엘보 (A) */
+ const A=B2D.p2.o;B.set([.82,.83,.85],1,.3);B.box(A[0]-8,A[1]-8,A[2]-8,A[0]+8,A[1]+8,A[2]+8,3.5);port(B2D.J[1].E,B2D.J[1].a);port(B2D.J[2].E,B2D.J[2].a);
+ /* 레귤레이터 (B): 몸체 · 보닛 · 조절 손잡이 · 계기 두 개 · 받침 */
+ B.set([.7,.72,.74],.6,.4);B.box(232,-106,12,268,-70,50,2);
+ B.set([.84,.85,.87],1,.24);B.at(G3M.tr(250,-88,0),()=>{B.lathe([[0,50],[20,50],[22,52],[22,90],[19,93],[16,93],[16,112],[0,112]],40);B.set([.1,.1,.11],0,.55);B.lathe([[0,112],[17,112],[19,114],[19,136],[17,139],[0,139]],36);
+  B.set([.18,.18,.19],0,.5);for(let i=0;i<18;i++){const q=i/18*Math.PI*2;B.at(G3M.mul(G3M.rz(q),G3M.tr(19,0,0)),()=>B.box(-1.2,-1.4,115,1.4,1.4,135,.6))}});
+ B.set([.82,.83,.85],1,.3);B.rod([250,-70,70],[250,-64,70],7.5,20);port(B2D.J[3].E,B2D.J[3].a);
+ B.rod([228,-98,82],[212,-98,82],4,14);B.rod([212,-98,82],[212,-98,96],4,14);B.rod([272,-98,82],[288,-98,82],4,14);B.rod([288,-98,82],[288,-98,96],4,14);
+ b2GaugeCase(B,B2D.gI);b2GaugeCase(B,B2D.gO);
+ B.rod([272,-88,70],[286,-88,70],6,18);B.at(b2Fr([280,-88,70],[1,0,0]),()=>b2Hex(B,8.5,0,7,0));
+ /* 질소 용기 (회색) · 용기 밸브 · 고압 호스 */
+ B.set([.5,.52,.55],.25,.42);B.at(G3M.tr(560,190,0),()=>{B.lathe([[0,0],[60,0],[66,6],[66,380],[62,410],[48,440],[24,462],[17,466],[17,488],[0,488]],56,true);
+  B.set([.8,.8,.78],0,.5);B.lathe([[66.4,330],[66.4,360]],56);B.set([.78,.6,.32],1,.35);B.box(-11,-11,486,11,11,522,2);B.cyl(5,522,532,12);B.set([.12,.12,.12],0,.6);B.cyl(24,532,538,28,1.5)});
+ B.set([.78,.6,.32],1,.35);B.rod([549,190,505],[536,190,505],6,16);
+ B.set([.08,.08,.09],0,.72);b2Sweep(B,b2Spline([[286,-88,70],[322,-90,72],[420,-20,150],[500,120,360],[526,182,488],[536,190,505]],14),5.5,14);
+ G.mesh("b2s",B);
+ /* 계기판 면 (텍스처 원판) */
+ const face=(Bf,g)=>Bf.at(b2DF(g.o),()=>{Bf.set([1,1,1],0,.45);const n=48;for(let j=0;j<n;j++){const q0=j/n*Math.PI*2,q1=(j+1)/n*Math.PI*2,r=g.r;Bf.quad([0,0,.3],[Math.cos(q0)*r,Math.sin(q0)*r,.3],[Math.cos(q1)*r,Math.sin(q1)*r,.3],[0,0,.3],[0,0,1],[[.5,.5],[.5+.5*Math.cos(q0),.5+.5*Math.sin(q0)],[.5+.5*Math.cos(q1),.5+.5*Math.sin(q1)],[.5,.5]])}});
+ let F=s3B();face(F,B2D.gP);face(F,B2D.gO);G.mesh("b2fa",F);F=s3B();face(F,B2D.gI);G.mesh("b2fb",F);
+ F=s3B();for(const g of[B2D.gP,B2D.gI,B2D.gO])F.at(b2DF(g.o),()=>{F.set([.9,.95,1],1,.05);F.cyl(g.r+.6,1.9,2.1,40)});G.mesh("b2gs",F);
+ G.tex("b2ta",b2GaugeTex(1,.1,2,.02,"MPa"));G.tex("b2tb",b2GaugeTex(25,5,1,1,"MPa"));
+ /* 바늘 · 너트 · 페럴 · 렌치 · 거품 */
+ F=s3B();F.set([.08,.08,.09],0,.5);F.quad([-.035,0,0],[.035,0,0],[.008,.84,0],[-.008,.84,0],[0,0,1]);F.quad([-.06,-.22,0],[.06,-.22,0],[.035,0,0],[-.035,0,0],[0,0,1]);F.cyl(.075,-.02,.06,16);G.mesh("b2nd",F);
+ F=s3B();F.set([.86,.87,.89],1,.26);b2Hex(F,8.26,0,11,3.4);F.lathe([[6.9,11],[7.15,10.4]],28);G.mesh("b2nut",F);
+ F=s3B();F.set([.9,.9,.92],1,.2);F.lathe([[3.25,0],[3.8,0],[5.15,5.3],[5.15,6.4],[3.25,6.4],[3.25,0]],28);G.mesh("b2ff",F);
+ F=s3B();F.set([.86,.84,.8],1,.24);F.lathe([[3.25,0],[4.1,0],[4.75,.9],[4.95,.9],[4.95,3.6],[3.25,3.6],[3.25,0]],28);G.mesh("b2bf",F);
+ F=s3B();F.set([.78,.8,.83],1,.3);F.box(-10,7.4,-2.6,9,12.5,2.6,1);F.box(-10,-12.5,-2.6,9,-7.4,2.6,1);F.box(9,-13,-2.6,24,13,2.6,2);F.box(24,-6.5,-2.2,128,6.5,2.2,2);G.mesh("b2wr",F);
+ F=s3B();F.set([.92,.96,1],.0,.05);F.lathe(Array.from({length:11},(_,i)=>{const q=-Math.PI/2+i/10*Math.PI;return[Math.cos(q),Math.sin(q)]}),18,true);G.mesh("b2bub",F);
+ G.LVP=G3M.mul(s3Ortho(-520,520,-520,520,300,2600),G3M.look(s3V.add([260,40,200],G.L,1400),[260,40,200],[0,0,1]));G.bg=[.86,.88,.9]}
+function b2glTubes(force){const G=B2GL.G;if(!G||!B2)return;const key=JSON.stringify(B2.bend||0);if(!force&&key===B2GL.tk)return;B2GL.tk=key;
+ for(const pp of["p1","p2"]){let B=s3B();B.set([.8,.81,.83],1,.17);b2Sweep(B,b2TubePts(pp,true).c,3.175,16,true);G.mesh("b2t_"+pp,B);
+  if(!G.meshes["b2d_"+pp]){B=s3B();B.set([.45,.85,.55],0,.4);b2Sweep(B,b2TubePts(pp,false).c,3.6,14,true);G.mesh("b2d_"+pp,B)}}}
+/* 카메라 */
+const B2V={iso:{yaw:-38,pitch:24,foc:[140,10,235],r:270},front:{yaw:0,pitch:2,foc:[110,0,270],r:215},side:{yaw:-90,pitch:2,foc:[250,25,150],r:170},top:{yaw:0,pitch:86,foc:[170,10,170],r:270}};
+function b2glView(k,j){const g=B2GL.goal;if(j!=null){const J=B2D.J[j];Object.assign(g,{foc:s3V.add(J.E,J.a,12),r:78,yaw:J.v[0],pitch:J.v[1]});B2GL.vw="j"}else{const v=B2V[k]||B2V.iso;Object.assign(g,{yaw:v.yaw,pitch:v.pitch,foc:v.foc.slice(),r:v.r});B2GL.vw=k}
+ B2GL.el&&B2GL.el.querySelectorAll("[data-b2v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.b2v===B2GL.vw));b2glKick()}
+function b2glCamStep(){const c=B2GL.cam,g=B2GL.goal,k=.2;let mv=0;let dy=((g.yaw-c.yaw+180)%360+360)%360-180;
+ if(Math.abs(dy)>.02){c.yaw+=dy*k;mv=1}else c.yaw=g.yaw;for(const p of["pitch","r"]){const d=g[p]-c[p];if(Math.abs(d)>.02){c[p]+=d*k;mv=1}else c[p]=g[p]}
+ for(let i=0;i<3;i++){const d=g.foc[i]-c.foc[i];if(Math.abs(d)>.02){c.foc[i]+=d*k;mv=1}else c.foc[i]=g.foc[i]}return mv}
+function b2glMat(){const c=B2GL.cam,cv=B2GL.cv,asp=cv.width/cv.height,fov=.62,fh=2*Math.atan(Math.tan(fov/2)*asp),D=c.r/Math.sin(Math.min(fov,fh)/2)*.92;
+ const th=c.yaw*Math.PI/180,ph=Math.max(-.3,Math.min(1.52,c.pitch*Math.PI/180)),dir=[Math.cos(ph)*Math.sin(th),-Math.cos(ph)*Math.cos(th),Math.sin(ph)],eye=s3V.add(c.foc,dir,D);
+ return{eye,VP:G3M.mul(G3M.persp(fov,asp,Math.max(4,D*.04),D*6+2500),G3M.look(eye,c.foc,[0,0,1])),D}}
+/* 압력: 선 압력(P, 레귤레이터 2차) · 용기 압력(1차) */
+function b2glPress(now){if(!B2)return{P:0,O:0,I:0};const ph=B2.phase;if(ph==="build")return{P:0,O:0,I:0};
+ let p=B2.p0;if(ph==="wait"){const k=Math.min(1,(now-B2GL.waitT0)/2250);p=B2.p0+(B2.p5-B2.p0)*k}else if(ph==="t5"||ph==="done")p=B2.p5;return{P:p,O:p,I:14.7}}
+const b2Sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+/* 체결부 부품 놓기: 풀려 있으면 넣은 순서대로 튜브 위에 (먼저 넣은 것이 바깥), 체결되면 너트 안 */
+function b2glParts(C,i,now){const J=B2.j[i],D=B2D.J[i],st=J.stack||[],an=B2GL.anim&&B2GL.anim.j===i?B2GL.anim:null;if(!st.length)return;
+ const LEN={nut:11,back:3.6,front:6.4,frontR:6.4},AS={nut:-11,back:-3.4,front:-9.6,frontR:-9.6};let z=3*D.x;const EX={};
+ for(let k=st.length-1;k>=0;k--){EX[k]=z;z+=LEN[st[k]]+(st[k]==="nut"?0:6)*D.x+2}
+ let s=J.done?1:0,phi=J.done?(2+J.turn)*Math.PI*2:0,wr=-1;
+ if(an){const p=(now-an.t0)/an.dur;s=b2Sm(p/.34);phi=b2Sm((p-.36)/.22)*4*Math.PI+b2Sm((p-.62)/.36)*an.turn*Math.PI*2;if(p>.58)wr=phi}
+ st.forEach((k,n)=>{const z0=EX[n]+(AS[k]-EX[n])*s,o=s3V.add(D.E,D.a,z0);
+  if(k==="nut")C.push({k:"b2nut",M:G3M.mul(b2Fr(o,D.a),G3M.rz(phi))});
+  else if(k==="back")C.push({k:"b2bf",M:b2Fr(o,D.a)});
+  else if(k==="front")C.push({k:"b2ff",M:b2Fr(o,D.a)});
+  else C.push({k:"b2ff",M:s3Al(s3V.add(o,D.a,6.4),D.a,1,-1)})});
+ if(wr>=0)C.push({k:"b2wr",M:G3M.mul(b2Fr(s3V.add(D.E,D.a,-5.5),D.a),G3M.rz(wr+.5))})}
+function b2glLeaks(){if(!B2||!B2.soap||B2.phase==="build")return[];return B2.j.map((j,i)=>({i,lk:b2Judge(j).leak})).filter(x=>x.lk>0)}
+function b2glDraw(now,leaks){const G=B2GL.G,cv=B2GL.cv,{eye,VP,D}=b2glMat(),C=[{k:"b2s"},{k:"b2fa",tx:"b2ta"},{k:"b2fb",tx:"b2tb"}],nd=B2GL.nd;
+ const needle=(g,v,max)=>{const al=(225-270*Math.max(0,Math.min(1.03,v/max))-90)*Math.PI/180;C.push({k:"b2nd",M:G3M.mul(b2DF(g.o),G3M.mul(G3M.tr(0,0,1.1),G3M.mul(G3M.rz(al),G3M.sc(g.r,g.r,g.r))))})};
+ needle(B2D.gP,nd.P,1);needle(B2D.gO,nd.O,1);needle(B2D.gI,nd.I,25);
+ const bend=B2.tab==="bend";for(const pp of["p1","p2"]){if(!bend||b2Bend(pp))C.push({k:"b2t_"+pp});if(bend)C.push({k:"b2d_"+pp,a:.34,em:.25})}
+ if(B2.tab!=="bend")for(let i=0;i<4;i++)b2glParts(C,i,now);
+ for(const L of leaks){const J=B2D.J[L.i],x=s3V.norm(s3V.cross(Math.abs(J.a[2])<.9?[0,0,1]:[1,0,0],J.a)),y=s3V.cross(J.a,x),n=Math.round(7+L.lk*40),big=2.4+L.lk*16;
+  for(let b=0;b<n;b++){const ph=(now/1500+b/n+b*.37)%1,q=b*2.399,rr=3.9+(b%3)*1.2+ph*2,o=s3V.add(s3V.add(J.E,J.a,.8+(b%4)*.9-(b%5===0?11:0)),[x[0]*Math.cos(q)*rr+y[0]*Math.sin(q)*rr,x[1]*Math.cos(q)*rr+y[1]*Math.sin(q)*rr,x[2]*Math.cos(q)*rr+y[2]*Math.sin(q)*rr]),s=.4+big*ph*(.6+.4*((b*7)%3)/2);
+   C.push({k:"b2bub",M:G3M.mul(G3M.tr(o[0],o[1],o[2]+ph*3),G3M.sc(s,s,s)),a:.62,em:.3,t:[.95,1,1.05],ns:1})}}
+ C.push({k:"b2gs",a:.1,ns:1});
+ G.render(C,eye,VP,D*3+800);
+ /* 체결부 번호표 위치 */
+ const W=cv.clientWidth,H=cv.clientHeight,show=B2.tab==="work"&&B2.phase==="build";
+ B2GL.mk.forEach((m,i)=>{const J=B2D.J[i],p=s3V.add(J.E,J.m),x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
+  const vis=show&&w>0;m.hidden=!vis;if(!vis)return;const sx=(x/w*.5+.5)*W,sy=(1-(y/w*.5+.5))*H;if(sx<14||sx>W-14||sy<14||sy>H-44){m.hidden=true;return}
+  m.style.left=sx+"px";m.style.top=sy+"px";m.className="b2mk"+(B2.j[i].done?" ok":"")+(B2.sel===i?" on":"")})}
+function b2glLoop(){B2GL.raf=0;const el=B2GL.el,G=B2GL.G;if(!el||!el.isConnected||!G||!B2)return;if(G.lost){B2GL.G=null;B2GL.fail=1;return}
+ const cv=B2GL.cv,dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.round(cv.clientWidth*dpr)),h=Math.max(1,Math.round(cv.clientHeight*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;B2GL.dirty=1}
+ const now=performance.now();let live=b2glCamStep();
+ if(B2GL.anim){live=1;if(now-B2GL.anim.t0>B2GL.anim.dur){B2GL.anim=null;B2GL.dirty=1;if(B2GL.pend!=null){const j=B2GL.pend;B2GL.pend=null;if(B2.phase==="build"&&B2.tab==="work")b2glView(null,j)}}}
+ const tg=b2glPress(now),nd=B2GL.nd;for(const k of["P","O","I"]){const d=tg[k]-nd[k];if(Math.abs(d)>(k==="I"?.01:.0004)){nd[k]+=d*.09;live=1}else nd[k]=tg[k]}
+ if(B2.phase==="wait")live=1;const lk=b2glLeaks();if(lk.length)live=1;
+ if(live||B2GL.dirty){b2glDraw(now,lk);B2GL.dirty=0}if(live)B2GL.raf=requestAnimationFrame(b2glLoop)}
+function b2glKick(){B2GL.dirty=1;if(!B2GL.raf)B2GL.raf=requestAnimationFrame(b2glLoop)}
+function b2glEnsure(){if(B2GL.el&&B2GL.G&&!B2GL.G.lost)return true;if(B2GL.fail)return false;
+ if(!document.getElementById("b2css")){const s=document.createElement("style");s.id="b2css";s.textContent=`.b2gl{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#dde0e4;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.b2gl canvas{display:block;width:100%;height:100%;cursor:grab}.b2gl canvas:active{cursor:grabbing}
+.b2mk{position:absolute;width:30px;height:30px;margin-left:-15px;margin-top:-15px;border-radius:50%;border:3px solid #fff;background:#78909c;color:#fff;font:800 13px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.b2mk.ok{background:#2e7d32}.b2mk.on{border-color:#1565c0;box-shadow:0 0 0 3px rgba(21,101,192,.35),0 1px 4px rgba(0,0,0,.35)}
+.b2vw{position:absolute;left:8px;bottom:8px;right:8px;display:flex;gap:4px;flex-wrap:wrap;pointer-events:none}.b2vw button{pointer-events:auto;border:0;border-radius:8px;padding:6px 10px;font:600 12px/1.2 system-ui,sans-serif;background:rgba(255,255,255,.9);color:#37474f;cursor:pointer}
+.b2vw button[aria-pressed=true]{background:#37474f;color:#fff}.b2tip{position:absolute;right:8px;top:8px;font:500 11.5px/1.3 system-ui,sans-serif;color:#455a64;background:rgba(255,255,255,.8);padding:4px 7px;border-radius:6px;pointer-events:none}
+.b2pp{padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px}.b2grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
+.b2in{display:flex;align-items:center;gap:6px;font-size:13px}.b2in span{flex:0 0 52px;color:var(--sub,#607d8b)}.b2in input{flex:1;min-width:0;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:15px}.b2in i{font-style:normal;flex:0 0 22px;color:var(--sub,#607d8b)}
+.b2in.a input{border-color:#90a4ae;border-style:dashed}`;document.head.appendChild(s)}
+ const el=document.createElement("div");el.className="b2gl";const cv=document.createElement("canvas");el.appendChild(cv);let G=null;try{G=s3Init(cv)}catch(e){G=null}
+ if(!G){B2GL.fail=1;return false}B2GL.el=el;B2GL.cv=cv;B2GL.G=G;
+ try{b2glScene(G)}catch(e){console.warn("b2gl",e);B2GL.fail=1;B2GL.el=null;return false}
+ B2GL.cam={yaw:B2V.iso.yaw,pitch:B2V.iso.pitch,foc:B2V.iso.foc.slice(),r:B2V.iso.r};B2GL.goal={...B2GL.cam,foc:B2GL.cam.foc.slice()};
+ B2GL.mk=[0,1,2,3].map(i=>{const b=document.createElement("button");b.className="b2mk";b.dataset.b2j=i;b.textContent=i+1;b.setAttribute("aria-label",B2_J[i].n);b.hidden=true;el.appendChild(b);return b});
+ const vw=document.createElement("div");vw.className="b2vw";vw.innerHTML=[["iso","3D"],["front","정면도"],["side","측면도"],["top","위"]].map(([k,t])=>`<button data-b2v="${k}" aria-pressed="${k==="iso"}">${t}</button>`).join("");el.appendChild(vw);
+ vw.querySelectorAll("[data-b2v]").forEach(b=>b.onclick=e=>{e.stopPropagation();b2glView(b.dataset.b2v)});
+ const tip=document.createElement("div");tip.className="b2tip";tip.textContent="끌어서 돌리기 · 두 손가락 확대";el.appendChild(tip);
+ /* 끌기: 돌리기, 두 손가락: 확대·이동, 휠: 확대 */
+ const P=B2GL.ptr;let last=null;
+ cv.addEventListener("pointerdown",e=>{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);last=null;tip.hidden=true});
+ const up=e=>{P.delete(e.pointerId);last=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+ cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);const c=B2GL.cam,g=B2GL.goal;
+  if(P.size===1&&!e.shiftKey){g.yaw=c.yaw=c.yaw-dx*.45;g.pitch=c.pitch=Math.max(-12,Math.min(86,c.pitch+dy*.35))}
+  else if(P.size===1){const th=c.yaw*Math.PI/180,k=c.r/160;for(const v of[c.foc,g.foc]){v[0]-=Math.cos(th)*dx*k;v[1]-=Math.sin(th)*dx*k;v[2]+=dy*k}}
+  else{const ps=[...P.values()],d=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]),m=[(ps[0][0]+ps[1][0])/2,(ps[0][1]+ps[1][1])/2];
+   if(last){g.r=c.r=Math.max(25,Math.min(700,c.r*last.d/Math.max(1,d)));const th=c.yaw*Math.PI/180,k=c.r/160,mx=m[0]-last.m[0],my=m[1]-last.m[1];for(const v of[c.foc,g.foc]){v[0]-=Math.cos(th)*mx*k;v[1]-=Math.sin(th)*mx*k;v[2]+=my*k}}last={d,m}}
+  B2GL.vw="";el.querySelectorAll("[data-b2v]").forEach(b=>b.setAttribute("aria-pressed","false"));b2glKick()});
+ cv.addEventListener("wheel",e=>{e.preventDefault();const c=B2GL.cam;B2GL.goal.r=c.r=Math.max(25,Math.min(700,c.r*Math.exp(e.deltaY*.0012)));b2glKick()},{passive:false});
+ if(window.ResizeObserver)new ResizeObserver(()=>b2glKick()).observe(el);
+ return true}
+/* 화면에 붙이기: 자리표시 ph를 3D 실습대로 바꿈 (캔버스는 계속 재사용) */
+function b2glMount(ph){if(!ph||!b2glEnsure())return false;const el=B2GL.el;ph.replaceWith(el);
+ const w=el.parentElement?el.parentElement.clientWidth:360;el.style.height=Math.round(Math.max(260,Math.min(w*(w<600?1.02:.62),(window.innerHeight||700)*.6,560)))+"px";
+ b2glTubes();const tab=B2.tab,ph2=B2.phase;
+ if(tab!==B2GL.lastTab||ph2!==B2GL.lastPh){if(tab==="dwg")b2glView("front");else if(tab==="bend")b2glView("iso");else if(ph2==="build")b2glView(null,B2.sel);else b2glView("iso")}
+ else if(tab==="work"&&ph2==="build"&&B2.sel!==B2GL.lastSel){if(B2GL.anim)B2GL.pend=B2.sel;else b2glView(null,B2.sel)}
+ B2GL.lastTab=tab;B2GL.lastPh=ph2;B2GL.lastSel=B2.sel;b2glKick();return true}
+function b2glTighten(j,turn){B2GL.anim={j,turn,t0:performance.now(),dur:2600};B2GL.lastSel=j;b2glKick()}
+/* 벤딩 입력 칸 · 판정 */
+function b2BendHTML(){const b=B2.bend,cell=(pp,kd,i,lab,unit)=>`<label class="b2in${kd==="A"?" a":""}"><span>${lab}</span><input data-b2bk="${pp}.${kd}.${i}" inputmode="decimal" autocomplete="off" value="${esc(String(b[pp][kd][i]==null?"":b[pp][kd][i]))}" placeholder="${kd==="A"?"눈금":"길이"}"><i>${unit}</i></label>`;
+ const pipe=pp=>{const D=B2D[pp];let h="";for(let i=0;i<D.L.length;i++){h+=cell(pp,"L",i,`직선 ${i+1}`,"mm");if(i<D.L.length-1)h+=cell(pp,"A",i,`벤딩 ${i+1}`,"°")}
+  return`<div class="b2pp"><b>${D.n}</b><div class="b2grid">${h}</div><p class="sub" id="b2gap_${pp}" style="margin:0"></p></div>`};
+ return`<p class="sub" style="margin:0">도면을 보고 <b>직선 길이</b>(꺾이는 점까지)와 <b>벤더 눈금</b>을 넣어요. 넣는 대로 위 3D 튜브가 굽혀져요. 초록 반투명이 도면 자리예요.</p>
+  ${pipe("p1")}${pipe("p2")}
+  <ul class="res"><li>벤더 반지름은 R15예요 (도면 주기와 같아요)</li><li>스테인리스 튜브는 벤더에서 빼면 조금 펴져요(스프링백). 이 연습에선 눈금보다 <b>${B2D.SB}°</b> 덜 굽혀져요.</li><li class="w">치수 10mm 이상, 각도 20° 이상 다르면 실격</li></ul>
+  <div class="row"><button class="btn pri" id="b2bchk">벤딩 확인</button></div><div id="b2bres">${B2.bres||""}</div>`}
+function b2BendGap(p){for(const pp of["p1","p2"]){const e=p.querySelector("#b2gap_"+pp);if(!e)continue;const u=b2Bend(pp);if(!u){e.textContent="칸을 다 채우면 끝점이 도면과 얼마나 다른지 보여 줘요";continue}
+ const P=b2Corners(B2D[pp],u.L,u.A),Q=b2Corners(B2D[pp],B2D[pp].L,B2D[pp].L.slice(1).map(()=>90)),d=b2Len(s3V.sub(P[P.length-1],Q[Q.length-1]));
+ e.innerHTML=d<3?`끝점이 도면 자리와 맞아요 (${d.toFixed(1)}mm)`:`끝점이 도면 자리에서 <b>${d.toFixed(0)}mm</b> 벗어나요 → ${pp==="p1"?"엘보(A)":"레귤레이터(B)"}에 안 맞아요`}}
+function b2BendEval(){let dq=0,inc=0;const li=[],f=v=>parseFloat(String(v==null?"":v).replace(",","."));
+ for(const pp of["p1","p2"]){const D=B2D[pp],u=B2.bend[pp],nm=pp==="p1"?"배관 1":"배관 2";
+  D.L.forEach((L0,i)=>{const v=f(u.L[i]);if(!isFinite(v)){inc=1;return}const d=Math.abs(v-L0);
+   if(d>=10){dq=1;li.push(`<li class="w"><b>${nm} 직선 ${i+1}</b>: ${v}mm, 도면 ${L0}mm와 ${+d.toFixed(1)}mm 차이 → 실격</li>`)}else if(d>2)li.push(`<li class="w"><b>${nm} 직선 ${i+1}</b>: ${+d.toFixed(1)}mm 차이 (실격은 아니지만 줄여요)</li>`)});
+  D.L.slice(1).forEach((_,i)=>{const s=f(u.A[i]);if(!isFinite(s)){inc=1;return}const r=s-B2D.SB,d=Math.abs(r-90);
+   if(d>=20){dq=1;li.push(`<li class="w"><b>${nm} 벤딩 ${i+1}</b>: 눈금 ${s}° → 실제 약 ${r}°, 90°와 ${d}° 차이 → 실격</li>`)}else if(d>2)li.push(`<li class="w"><b>${nm} 벤딩 ${i+1}</b>: 실제 약 ${r}° (90°와 ${d}° 차이)${r<90?`. 스프링백만큼 ${B2D.SB}° 더 굽혀요`:""}</li>`)})}
+ if(inc)return{inc:1,dq:0,html:`<p class="note">빈 칸이 있어요. 직선 7칸, 벤딩 5칸을 다 넣어요.</p>`};
+ return{dq,html:`<p style="margin:6px 0;font-weight:800">${dq?"❌ 도면과 많이 달라요 → 실격 조건이에요":li.length?"실격은 아니지만 고칠 곳이 있어요":"🎉 벤딩 치수·각도 모두 좋아요"}</p><ul class="res">${li.join("")||`<li class="ok">직선 7곳 ±2mm, 벤딩 5곳 ±2° 안이에요</li>`}</ul>`}}
 /* ===== 반도체설비보전기능사 [시험 1] 조립작업: 배관 체결 · 누설 검사 연습 ===== */
 const B2_J=[{id:0,n:"① 밸브·게이지 쪽 너트 끝"},{id:1,n:"② 엘보(A) 위쪽"},{id:2,n:"③ 엘보(A) 아래쪽"},{id:3,n:"④ 레귤레이터 쪽 너트 끝"}];
 const B2_PART={nut:"너트",back:"백 페럴",front:"프론트 페럴 (뾰족한 쪽 → 몸체)",frontR:"프론트 페럴 (거꾸로)"};
 let B2=null;
-function b2Load(){B2=store.get("semi_b2",null)||{sel:0,j:B2_J.map(()=>({stack:[],turn:0,done:0})),phase:"build",p0:0,p5:0,ans:{a:"",b:"",u:""},res:null,tab:"work"}}
+function b2Load(){B2=store.get("semi_b2",null)||{sel:0,j:B2_J.map(()=>({stack:[],turn:0,done:0})),phase:"build",p0:0,p5:0,ans:{a:"",b:"",u:""},res:null,tab:"work"};if(!B2.bend)B2.bend={p1:{L:["","",""],A:["",""]},p2:{L:["","","",""],A:["","",""]}}}
 function b2Save(){store.set("semi_b2",B2)}
 /* 체결부 하나 판정: 누설량(MPa/5분)과 문제 */
 function b2Judge(j){const st=j.stack.join(","),probs=[];let leak=0;
@@ -9091,11 +9308,10 @@ function b2Drawing(){return`<svg viewBox="0 0 330 300" style="width:100%;max-wid
 function b2View(p){if(!B2)b2Load();const J=B2.j[B2.sel],all=B2.j.every(j=>j.done);
   const stackHTML=J.stack.length?J.stack.map((k,i)=>`<span class="chip" style="cursor:default">${i+1}. ${B2_PART[k]}</span>`).join(""):`<span class="sub">아직 아무것도 안 끼웠어요</span>`;
   p.innerHTML=`<h2>배관 체결 · 누설 검사</h2>
-   <div class="tray"><button class="chip" data-b2t="work" aria-pressed="${B2.tab==="work"}">🔧 체결·검사</button><button class="chip" data-b2t="dwg" aria-pressed="${B2.tab==="dwg"}">📐 도면 요약</button></div>
+   <div class="tray"><button class="chip" data-b2t="dwg" aria-pressed="${B2.tab==="dwg"}">📐 도면</button><button class="chip" data-b2t="bend" aria-pressed="${B2.tab==="bend"}">① 벤딩</button><button class="chip" data-b2t="work" aria-pressed="${B2.tab==="work"}">② 체결·누설 검사</button></div><div id="b2glph"></div>
    ${B2.tab==="dwg"?`${b2Drawing()}<ul class="res" style="margin-top:6px"><li class="w">배관 각도가 도면과 <b>20° 이상</b> 다르면 실격</li><li class="w">배관 치수가 도면과 <b>10mm 이상</b> 다르면 실격</li><li class="w">가스를 넣은 뒤 <b>새면</b> 실격</li><li>지급 재료: 1/4" BA 튜브 800mm, 너트 4, 유니언 엘보 1, 프론트·백 페럴 각 4, 질소 20L(공용)</li></ul>
-     <p class="note">공개문제 도면 ①의 치수를 이 앱에서 다시 그린 요약이에요. 벤딩 손기술은 실습실에서 익혀요. 여기선 체결 순서·조임·누설 검사·기록을 연습해요.</p>`:
-   `<p class="sub" style="margin:0">체결부 1~4를 하나씩 눌러 <b>부품을 순서대로 끼우고</b> 조여요. 넷 다 끝나면 질소를 넣고 5분 뒤 게이지 값을 기록해요.</p>
-   ${b2Pipe()}
+     <p class="note">공개문제 도면 ①의 치수를 이 앱에서 다시 그린 요약이에요. 위 3D에서 <b>정면도·측면도</b>를 누르면 도면과 같은 방향으로 볼 수 있어요.</p>`:B2.tab==="bend"?b2BendHTML():
+   `<p class="sub" style="margin:0">3D의 번호 1~4를 하나씩 눌러 <b>부품을 순서대로 끼우고</b> 조여요. 넷 다 끝나면 질소를 넣고 5분 뒤 압력계(P) 값을 기록해요.</p>
    ${B2.phase==="build"?`<div style="padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px">
      <b>${B2_J[B2.sel].n} ${J.done?"✓ 체결됨":""}</b>
      <div class="row" style="flex-wrap:wrap">${stackHTML}</div>
@@ -9113,24 +9329,30 @@ function b2View(p){if(!B2)b2Load();const J=B2.j[B2.sel],all=B2.j.every(j=>j.done
       <input id="b2b" inputmode="decimal" value="${esc(B2.ans.b)}" style="padding:6px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
       <select id="b2u" style="padding:6px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">${["","MPa","kgf/cm²","bar","psi"].map(u=>`<option ${B2.ans.u===u?"selected":""}>${u}</option>`).join("")}</select></div>
      <div class="row"><button class="btn pri" id="b2chk">결과 확인</button></div>`:""}
+     <div class="row"><button class="btn" id="b2soap">${B2.soap?"비눗물 닦기":"체결부에 비눗물 뿌리기"}</button></div>${B2.soap?`<p class="sub" style="margin:0">${b2glLeaks().length?"거품이 계속 커지는 곳이 새는 곳이에요. 3D를 돌려 찾아봐요.":"거품이 안 생겨요. 새는 곳이 없어요."}</p>`:""}
      <div id="b2res">${B2.res?B2.res:""}</div></div>
      <button class="btn" id="b2new">처음부터 다시</button>`:""}`}`;
+  if(!b2glMount(p.querySelector("#b2glph"))){const ph=p.querySelector("#b2glph");if(ph)ph.outerHTML=B2.tab==="work"?b2Pipe():""}
   p.querySelectorAll("[data-b2t]").forEach(b=>b.onclick=()=>{B2.tab=b.dataset.b2t;b2Save();b2View(p)});
   p.querySelectorAll("[data-b2j]").forEach(g=>g.onclick=()=>{if(B2.phase!=="build")return;B2.sel=+g.dataset.b2j;b2Save();b2View(p)});
   p.querySelectorAll("[data-b2p]").forEach(b=>b.onclick=()=>{J.stack.push(b.dataset.b2p);b2Save();b2View(p)});
-  p.querySelectorAll("[data-b2t2]").forEach(b=>b.onclick=()=>{J.turn=+b.dataset.b2t2;J.done=1;const nx=B2.j.findIndex(j=>!j.done);if(nx>=0)B2.sel=nx;b2Save();b2View(p)});
+  p.querySelectorAll("[data-b2t2]").forEach(b=>b.onclick=()=>{J.turn=+b.dataset.b2t2;J.done=1;b2glTighten(B2.sel,J.turn);const nx=B2.j.findIndex(j=>!j.done);if(nx>=0)B2.sel=nx;b2Save();b2View(p)});
   const q=id=>p.querySelector("#"+id);
+  p.querySelectorAll("[data-b2bk]").forEach(inp=>inp.oninput=()=>{const[pp,kd,i]=inp.dataset.b2bk.split(".");B2.bend[pp][kd][+i]=inp.value.trim();B2.bres="";B2.bok=0;B2.bdq=0;const r=q("b2bres");if(r)r.innerHTML="";b2Save();b2glTubes();b2BendGap(p);b2glKick()});
+  if(B2.tab==="bend")b2BendGap(p);
+  if(q("b2bchk"))q("b2bchk").onclick=()=>{const r=b2BendEval();B2.bres=r.html;B2.bok=r.inc?0:1;B2.bdq=r.dq;b2Save();b2View(p)};
+  if(q("b2soap"))q("b2soap").onclick=()=>{B2.soap=!B2.soap;b2Save();b2View(p)};
   if(q("b2back"))q("b2back").onclick=()=>{J.stack.pop();b2Save();b2View(p)};
   if(q("b2undo"))q("b2undo").onclick=()=>{Object.assign(J,{stack:[],turn:0,done:0});b2Save();b2View(p)};
-  if(q("b2gas"))q("b2gas").onclick=()=>{const leak=B2.j.reduce((a,j)=>a+b2Judge(j).leak,0);B2.p0=+(.5-(Math.random()*.01)).toFixed(3);B2.p5=+Math.max(0,B2.p0-leak).toFixed(3);B2.phase="t0";B2.res=null;b2Save();b2View(p)};
-  if(q("b2wait"))q("b2wait").onclick=()=>{B2.phase="wait";b2View(p);let k=0;const iv=setInterval(()=>{k++;const c=q("b2clock");if(c)c.textContent=`${k}분 지남`;if(k>=5){clearInterval(iv);B2.phase="t5";b2Save();b2View(p)}},450)};
+  if(q("b2gas"))q("b2gas").onclick=()=>{const leak=B2.j.reduce((a,j)=>a+b2Judge(j).leak,0);B2.p0=+(.5-(Math.random()*.01)).toFixed(3);B2.p5=+Math.max(0,B2.p0-leak).toFixed(3);B2.phase="t0";B2.res=null;B2.soap=0;b2Save();b2View(p)};
+  if(q("b2wait"))q("b2wait").onclick=()=>{B2.phase="wait";B2GL.waitT0=performance.now();b2View(p);let k=0;const t0=performance.now(),iv=setInterval(()=>{k=Math.min(5,Math.floor((performance.now()-t0)/450));const c=q("b2clock");if(c)c.textContent=`${k}분 지남`;if(k>=5){clearInterval(iv);B2.phase="t5";b2Save();b2View(p)}},450)};
   if(q("b2chk"))q("b2chk").onclick=()=>{B2.ans={a:q("b2a").value.trim(),b:q("b2b").value.trim(),u:q("b2u").value};
     const n=v=>parseFloat(String(v).replace(",",".")),okA=Math.abs(n(B2.ans.a)-B2.p0)<=.02,okB=Math.abs(n(B2.ans.b)-B2.p5)<=.02,okU=B2.ans.u==="MPa",leakAny=B2.p0-B2.p5>.005;
     const det=B2.j.map((j,i)=>{const r=b2Judge(j);return r.probs.length?`<li class="w"><b>${B2_J[i].n}</b>: ${r.probs.join(", ")}</li>`:`<li class="ok"><b>${B2_J[i].n}</b>: 순서·방향·조임 좋아요</li>`}).join("");
-    B2.res=`<p style="margin:6px 0;font-weight:800">${!leakAny&&okA&&okB&&okU?"🎉 합격 조건 통과! 누설 없음, 기록도 정확해요":leakAny?"❌ 가스가 새요 → 실격 조건이에요":"기록을 다시 확인해요"}</p>
-      <ul class="res"><li class="${okA?"ok":"w"}">초기 값 ${okA?"맞아요":`다시 읽어요 (게이지는 약 ${B2.p0.toFixed(2)})`}</li><li class="${okB?"ok":"w"}">5분 후 값 ${okB?"맞아요":`다시 읽어요 (게이지는 약 ${B2.p5.toFixed(2)})`}</li><li class="${okU?"ok":"w"}">단위 ${okU?"MPa 맞아요":"시험장 게이지에 적힌 단위를 써요 (이 게이지는 MPa)"}</li>${det}</ul>`;
+    B2.res=`<p style="margin:6px 0;font-weight:800">${B2.bdq?"❌ 벤딩이 도면과 10mm·20° 이상 달라요 → 실격 조건이에요":!leakAny&&okA&&okB&&okU?"🎉 합격 조건 통과! 누설 없음, 기록도 정확해요":leakAny?"❌ 가스가 새요 → 실격 조건이에요":"기록을 다시 확인해요"}</p>
+      <ul class="res"><li class="${okA?"ok":"w"}">초기 값 ${okA?"맞아요":`다시 읽어요 (게이지는 약 ${B2.p0.toFixed(2)})`}</li><li class="${okB?"ok":"w"}">5분 후 값 ${okB?"맞아요":`다시 읽어요 (게이지는 약 ${B2.p5.toFixed(2)})`}</li><li class="${okU?"ok":"w"}">단위 ${okU?"MPa 맞아요":"시험장 게이지에 적힌 단위를 써요 (이 게이지는 MPa)"}</li>${det}${B2.bok?(B2.bdq?`<li class="w"><b>벤딩</b>: 실격 조건이에요 (① 벤딩 탭에서 확인)</li>`:`<li class="ok"><b>벤딩</b>: 도면 허용 범위 안이에요</li>`):`<li><b>벤딩</b>: 아직 확인 안 했어요 (① 벤딩 탭)</li>`}</ul>`;
     B2.phase="done";b2Save();b2View(p)};
-  if(q("b2new"))q("b2new").onclick=()=>{const tab=B2.tab;B2=null;store.set("semi_b2",null);b2Load();B2.tab=tab;b2Save();b2View(p)}}
+  if(q("b2new"))q("b2new").onclick=()=>{const tab=B2.tab,bd=B2.bend,br=[B2.bres,B2.bok,B2.bdq];B2=null;store.set("semi_b2",null);b2Load();B2.tab=tab;B2.bend=bd;[B2.bres,B2.bok,B2.bdq]=br;b2Save();b2View(p)}}
 /* 과목 화면: 시험 2 제어작업 / 시험 1 조립작업 */
 function semiView(p){const t=store.get("semi_tab","guide");
   p.innerHTML=`<div class="tray"><button class="chip" data-st="guide" aria-pressed="${t==="guide"}">📖 설명서</button><button class="chip" data-st="hw" aria-pressed="${t==="hw"}">① 배치</button><button class="chip" data-st="ctl" aria-pressed="${t==="ctl"}">② 코딩</button><button class="chip" data-st="run" aria-pressed="${t==="run"}">③ 실행</button><button class="chip" data-st="pipe" aria-pressed="${t==="pipe"}">🔧 [시험1] 조립작업</button></div><div id="semip" style="display:flex;flex-direction:column;gap:10px"></div>`;
