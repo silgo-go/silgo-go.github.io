@@ -638,7 +638,7 @@ const CERTS={
    ["웜과 웜 휠 감속기의 특징은?",["큰 감속비를 얻을 수 있다","속도를 높이는 데 쓴다","벨트로 힘을 전달한다","공기압으로 돈다"],0,"나사 모양 웜이 한 바퀴 돌 때 웜 휠은 이 하나만큼만 돌아서 크게 느려지고 힘은 세져요."]
   ]},
  smart:{name:"스마트공장기능사",color:"--w-blue",tag:"센서 · 모터 작업형",min:300,
-  note:"스공기는 2026년 신설이라 실기는 2027년 상반기 시행 예정이고, 세부 과제는 아직 안 나왔어요. 작업 순서는 출제기준(센서 회로·모터 제어)을 바탕으로 한 예상이에요. 시험시간은 출제기준상 5시간 정도.",
+  note:"스공기 첫 실기는 2027년 수시 제1회예요. 원서접수 2.2(화)~2.5(금), 시험 3.13(토)~3.31(수), 합격 발표 4.9(금). 정확한 시험일과 시험장은 원서접수 전에 따로 공지돼요. 세부 과제(공개문제)는 아직 안 나왔어요. 작업 순서는 출제기준(센서 회로·모터 제어)을 바탕으로 한 예상이에요. 시험시간은 출제기준상 5시간 정도.",
   order:["요구사항·도면 확인","목적에 맞는 센서 선정","센서 신호 회로 배선","모터와 구동부 배선","제어 프로그램 작성","동작 시험과 점검","정리 후 제출"],
   quiz:[
    ["3선식 센서의 선 색이 보통 뜻하는 것은?",["갈색 +, 청색 −, 흑색 출력","갈색 출력, 청색 +, 흑색 −","모두 같은 역할","빨강 +, 검정 −, 흰색 출력"],0,"산업용 3선식 센서는 보통 갈색(+24V), 청색(0V), 흑색(신호 출력)이에요. 제품 설명서로 한 번 더 확인하는 습관도 좋아요."],
@@ -5201,6 +5201,7 @@ function siQr(text){const data=Array.from(new TextEncoder().encode(text));
 const EXS_Y=2027;
 const EXS=[
  {r:"제1회",w:{ap:["01-05","01-08"],ex:["01-19","01-23"],re:["01-29"]},p:{ap:["02-02","02-05"],ex:["03-13","03-31"],re:["04-09","04-16"]}},
+ {r:"스마트공장 수시 제1회",sp:1,lab:"스마트공장 수시 1회",w:null,p:{ap:["02-02","02-05"],ex:["03-13","03-31"],re:["04-09"]},desc:"스마트공장기능사·스마트공장산업기사 첫 실기(작업형). 정확한 시험일과 시험장은 원서접수 전에 따로 공지돼요. 원서접수는 첫날 10:00부터 마지막 날 18:00까지예요."},
  {r:"제2회",w:{ap:["03-15","03-19"],ex:["04-03","04-08"],re:["04-21"],note:"3.18(목) 제외"},p:{ap:["04-26","04-29"],ex:["05-29","06-13"],re:["06-25","07-02"]}},
  {r:"특성화고 등",sp:1,w:null,p:{ap:["05-10","05-14"],ex:["06-12","06-23"],re:["07-09","07-16"],note:"공휴일 제외"},desc:"산업수요 맞춤형 고등학교·특성화고 등 필기시험 면제자 검정 (일반 필기시험 면제자는 응시 못 해요)"},
  {r:"제3회",w:{ap:["06-07","06-10"],ex:["06-26","06-30"],re:["07-07"]},p:{ap:["07-26","07-29"],ex:["08-28","09-17"],re:["09-24","09-30"]}},
@@ -5211,7 +5212,7 @@ const exsR=(a,two)=>!a?"":a.length===1?exsF(a[0]):two?`1차 ${exsF(a[0])} · 2�
 function exsToday(){const n=new Date(Date.now()+9*36e5);return new Date(`${n.toISOString().slice(0,10)}T00:00:00+09:00`)}
 /* 다가오는 일정 하나: 원서접수·시험 기준 (오늘 진행 중이면 '진행 중') */
 function exsNext(){const t=exsToday(),L=[];
- EXS.forEach((x,i)=>[["w","필기"],["p","실기"]].forEach(([k,kn])=>{const v=x[k];if(!v)return;[["ap","원서접수"],["ex","시험"]].forEach(([e,en])=>{const a=exsD(v[e][0]),b=exsD(v[e][v[e].length-1]);L.push({i,a,b,txt:`${x.sp?"특성화고 등 ":x.r+" "}${kn} ${en}`,rng:exsR(v[e])})})}));
+ EXS.forEach((x,i)=>[["w","필기"],["p","실기"]].forEach(([k,kn])=>{const v=x[k];if(!v)return;[["ap","원서접수"],["ex","시험"]].forEach(([e,en])=>{const a=exsD(v[e][0]),b=exsD(v[e][v[e].length-1]);L.push({i,a,b,txt:`${x.sp?(x.lab||"특성화고 등")+" ":x.r+" "}${kn} ${en}`,rng:exsR(v[e])})})}));
  L.sort((p,q)=>p.a-q.a);const cur=L.find(e=>e.a<=t&&t<=e.b);if(cur)return{...cur,now:true};const nx=L.find(e=>e.a>t);return nx?{...nx,dd:Math.round((nx.a-t)/864e5)}:null}
 function exsHTML(){const nx=exsNext(),open=nx?nx.i:-1;
  const row=(lab,v,k)=>v?`<div class="exr"><span>${lab}</span><b>${exsR(v[k],k==="re"&&v[k].length===2)}${k==="ap"&&v.note?` <small>(${v.note})</small>`:""}</b></div>`:"";
@@ -5252,7 +5253,31 @@ function exsGo(){const e=document.querySelector(".exs");if(!e)return;e.scrollInt
 function siExsCard(){if(typeof document==="undefined"||!document.getElementById("about")||document.getElementById("exs")||typeof CERTS==="undefined")return;
  const s=document.createElement("section");s.className="panel exs";s.id="exs";s.setAttribute("aria-labelledby","exsh");s.innerHTML=exsHTML();
  document.getElementById("about").after(s);exsOrder();
- const h=document.querySelector(".hero"),sl=h&&h.querySelector(".slogan");if(h&&!h.querySelector(".exbn")){const w=document.createElement("div");w.innerHTML=exsBanner();const b=w.firstElementChild;if(b){b.style.position="relative";b.style.zIndex="1";if(sl)sl.after(b);else h.appendChild(b)}}}
+ const h=document.querySelector(".hero"),sl=h&&h.querySelector(".slogan");if(h&&!h.querySelector(".exbn")){const w=document.createElement("div");w.innerHTML=exsBanner();const b=w.firstElementChild;if(b){b.style.position="relative";b.style.zIndex="1";if(sl)sl.after(b);else h.appendChild(b)}}try{siSgAnn()}catch(e){}}
+/* 스마트공장 수시 제1회 실기 안내 (첫 화면 맨 위, 합격 발표일까지) */
+function siSgAnn(){const h=document.querySelector(".hero");if(!h||h.querySelector("#sgann"))return;
+ const t=exsToday(),end=exsD("04-09");if(t>end)return;try{if(store.get("sgann_x")===1)return}catch(e){}
+ const ap=[exsD("02-02"),exsD("02-05")],ex=[exsD("03-13"),exsD("03-31")];
+ const st=t<ap[0]?`접수 D-${Math.round((ap[0]-t)/864e5)}`:t<=ap[1]?"지금 접수 중":t<ex[0]?`시험 D-${Math.round((ex[0]-t)/864e5)}`:t<=ex[1]?"시험 기간":"발표 대기";
+ if(!document.getElementById("sgannc")){const c=document.createElement("style");c.id="sgannc";c.textContent=`#sgann{position:relative;z-index:1;margin:14px 0 4px;padding:18px 18px 16px;border-radius:18px;border:2px solid var(--w-blue);background:color-mix(in srgb,var(--w-blue) 10%,var(--card,transparent));text-align:left}
+#sgann .sgk{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--w-blue);border-radius:999px;padding:3px 10px}
+#sgann h3{margin:10px 0 4px;font-size:20px;line-height:1.35;letter-spacing:-.02em}
+#sgann .sgs{margin:0 0 12px;font-size:13px;opacity:.75}
+#sgann dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;font-size:15px}
+#sgann dt{opacity:.7}#sgann dd{margin:0;font-weight:700}
+#sgann .sgd{position:absolute;right:16px;top:16px;font-size:13px;font-weight:800;color:var(--w-blue)}
+#sgann .sgb{display:flex;gap:8px;flex-wrap:wrap}#sgann .sgb button{flex:1 1 auto}
+#sgann #sgago{background:var(--w-blue);color:#fff;border-color:var(--w-blue)}
+#sgann .sgx{display:block;margin:8px 0 -6px auto;border:0;background:none;color:inherit;opacity:.55;font-size:12px;padding:6px 2px}`;document.head.appendChild(c)}
+ const d=document.createElement("div");d.id="sgann";d.setAttribute("role","region");d.setAttribute("aria-label","스마트공장 실기 일정 안내");
+ d.innerHTML=`<span class="sgk">새 일정</span><span class="sgd">${st}</span><h3>스마트공장기능사·산업기사<br>첫 실기 일정이 나왔어요</h3><p class="sgs">2027년 수시 제1회 · 작업형</p>
+ <dl><dt>원서접수</dt><dd>${exsR(["02-02","02-05"])}</dd><dt>시험</dt><dd>${exsR(["03-13","03-31"])}</dd><dt>합격 발표</dt><dd>${exsF("04-09")}</dd></dl>
+ <p class="sgs" style="margin-top:-6px">정확한 시험일과 시험장은 원서접수 전에 따로 공지돼요.</p>
+ <div class="sgb"><button class="btn" type="button" id="sgago">스공기 실기 연습하기</button><button class="chip" type="button" id="sgasch">일정 자세히</button></div><button class="sgx" type="button" id="sgaclose">그만 보기</button>`;
+ const sl=h.querySelector(".slogan");if(sl)sl.after(d);else h.prepend(d);
+ d.querySelector("#sgago").onclick=()=>{const c=document.querySelector('.cert[data-k="smart"]');if(c)c.click()};
+ d.querySelector("#sgasch").onclick=()=>{const e=document.querySelector(".exs");if(!e)return;e.scrollIntoView({behavior:"smooth",block:"start"});const x=[...e.querySelectorAll("details")].find(z=>z.textContent.includes("스마트공장"));if(x)x.open=true};
+ d.querySelector("#sgaclose").onclick=()=>{try{store.set("sgann_x",1)}catch(e){}d.remove()}}
 /* 첫 화면 순서: 실고 소개 → 시험 일정 → 필고 → 친구 공유 → 피드백 */
 function exsOrder(){let prev=document.getElementById("about");if(!prev)return;for(const id of["exs","pil","shr"]){const el=document.getElementById(id);if(el){prev.after(el);prev=el}}}
 (()=>{if(typeof document==="undefined")return;const st=document.createElement("style");st.textContent=EXS_CSS;document.head.appendChild(st);
