@@ -15274,6 +15274,11 @@ function gxKeydown(e){const G=gxG();if(!G||G.dlg)return;const k=e.key,sh=e.shift
   else if(k==="Enter")op="enter";else if(k==="Delete")op=sh?"rowDel":"Del";else if(k==="Insert"&&sh)op="rowIns";
   else if(k.length===1&&/[A-Za-z;]/.test(k)&&!ct&&!al){e.preventDefault();gxInput(k.toUpperCase());return}
   if(!op)return;e.preventDefault();if(op==="enter")return gxInput(null);if(["F5","sF5","F6","sF6","aF7","F7","F8","F9","sF9","cF9","cF10","Del","rowIns","rowDel","F4","F3","F2","cmt"].includes(op))gxAct(op==="cmt"?"cmt":op)}
+/* 래더 화면이 떠 있으면 F5 등이 브라우저 새로고침으로 새지 않게 막고, 시트 선택이 풀려 있어도 그대로 입력 */
+let gxHot=false;const gxTop=()=>{const s=document.getElementById("gxsheet");if(!s||!s.getClientRects().length)return null;const r=s.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(1,r.left+Math.min(r.width/2,innerWidth/2))),y=Math.min(innerHeight-2,Math.max(1,(Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2)),e=document.elementFromPoint(x,y);return e&&e.closest(".gxbox")?s:null};
+document.addEventListener("pointerdown",e=>{gxHot=!!(e.target.closest&&e.target.closest(".gxbox"))},true);
+document.addEventListener("keydown",e=>{const fk=/^F([2-9]|10)$/.test(e.key);if(!fk&&!gxHot)return;if(fk&&[...document.querySelectorAll(".gxbox,.eqws,.hgx,.rbsub")].some(x=>x.getClientRects().length))e.preventDefault();const s=gxTop();if(!s)return;const t=e.target,inp=t.closest&&t.closest("input,textarea,select,[contenteditable]"),btn=!fk&&t.closest&&t.closest("button,a,summary")&&(e.key==="Enter"||e.key===" ");
+  if(fk)e.preventDefault();if(inp||btn||t===s||s.contains(t))return;const G=GXH&&gxG();if(!G||G.dlg)return;e.stopPropagation();gxKeydown(e)},true);
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)return;
   if(t.closest("#sflgx")){store.set("gx_ed",true);sflDraw();return}
   if(t.closest("#plgx")){store.set("gx_ed",true);plRefresh();return}
@@ -15416,7 +15421,7 @@ function gxGuideBody(kind){const sf=kind==="sf",E=sf?{a:"M100",an:"시작 버튼
  ${sec("13. PC 키보드 단축키 · 폰에서 쓰는 법",`
   <p>PC에서는 시트를 한 번 눌러서 선택한 다음 키보드를 써요.</p>
   ${tb(["키","하는 일"],[tr("방향키","커서 이동"),tr("Enter","커서 칸 내용을 입력 창으로 열기"),tr("글자 키","그 글자부터 입력 창 열기"),tr("F5 · Shift+F5","a접점 · 병렬 a접점"),tr("F6 · Shift+F6","b접점 · 병렬 b접점"),tr("Alt+F7","상승 펄스 접점"),tr("F7 · F8","코일 · 응용 명령(SET·RST 등)"),tr("F9 · Shift+F9","가로선 · 세로선"),tr("Ctrl+F9 · Ctrl+F10","가로선(접점) 지우기 · 세로선 지우기"),tr("Delete","커서 칸 지우기"),tr("Shift+Insert · Shift+Delete","행 삽입 · 행 삭제"),tr("F4","변환"),tr("F3 · F2","모니터 · 쓰기 모드"),tr("Ctrl+F5","코멘트 켜기/끄기"),tr("Esc","입력 창 닫기")])}
-  <p>브라우저가 F5(새로고침)를 먼저 가져가면, 시트를 한 번 눌러 선택한 뒤에 다시 눌러요. 그래도 안 되면 도구막대 버튼을 써요.</p>
+  <p>래더 화면이 떠 있는 동안 F5는 새로고침이 아니라 a접점이에요. 페이지를 새로고침하려면 Ctrl+R을 눌러요.</p>
   ${ul(["<b>폰</b>: 키가 없으니까 도구막대 버튼을 눌러요. 도구막대와 래더 시트는 <b>좌우로 밀면</b> 더 보여요. 코일 칸은 오른쪽 끝에 있어요.","폰을 <b>가로로</b> 돌리면 한 줄이 거의 다 보여요."+(sf?" <b>⤢ 크게</b>를 누르면 래더만 크게 볼 수 있어요.":""),"칸을 두 번 누르면 입력 창과 키보드가 올라와요. 영어 자판으로 바꿔서 쳐요. 소문자로 쳐도 돼요."])}`)}
  ${sec("14. 실제 GX Works2와 다른 점",`
   ${ul(["칸을 밀어 넣는 삽입(열 삽입)이 없어요.","한 줄에 접점 10칸까지예요. 실제는 더 길면 다음 줄로 이어져요.","브리지 모양 회로는 변환을 막아요.","실제 GX는 PLC와 USB·랜으로 이어져야 쓰기·모니터가 돼요. 실고는 화면 속 가상 PLC에 바로 써요.","실제 GX는 PLC 쓰기 창에서 쓸 대상(프로그램·파라미터)을 직접 체크하고, RUN 중 쓰기도 따로 있어요. 실고는 항상 STOP으로 바꾸고 써요.","스텝 수는 명령어 하나를 1스텝으로 세요. 실제 PLC는 명령어마다 스텝 수가 달라서 숫자가 조금 달라요.","F키 자리와 변환 → 쓰기 → RUN → 모니터 순서는 실제와 같아요. 여기서 손에 익히면 학교 GX Works2에서도 그대로 써요."])}
