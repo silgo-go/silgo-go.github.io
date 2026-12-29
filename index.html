@@ -290,7 +290,7 @@ textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:9
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .eqsets{display:flex;flex-direction:column;gap:6px}
 .eqst{display:flex;align-items:center;gap:8px;font-size:13px}
-.eqreqw{margin:-2px 0 6px;font-size:12.5px}.eqreq.ok{color:#2e9d57;font-weight:700}.eqreq.ng{color:#d9483b;font-weight:700}.eqws .eqreq.ok{color:#5fd38a}.eqws .eqreq.ng{color:#ff8a7a}
+.eqreqw{margin:-2px 0 6px;font-size:12.5px}.eqreq.ok{color:#2e9d57;font-weight:700}.eqreq.ng{color:#d9483b;font-weight:700}.eqws .eqreq.ok{color:#5fd38a}.eqws .eqreq.ng{color:#ff8a7a}.eqws .eqwspanel .eqreq.ok{color:var(--ok)}.eqws .eqwspanel .eqreq.ng{color:var(--bad)}
 .eqsb{display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:11px;font-weight:800;line-height:17px}.eqsb.ok{background:#1f6b3d;color:#c9f5d8}.eqsb.ng{background:#8a2a22;color:#ffd9d3}
 .eqvpick{gap:6px}.eqvpick .chip{min-width:40px;justify-content:center;font-size:15px}.eqvbox{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}.eqvhd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.eqvhd small{color:var(--muted);font-size:12px}
 .eqvctl{display:flex;flex-wrap:wrap;gap:6px}.eqvctl .btn.on{background:var(--bad);color:#fff;border-color:var(--bad)}.eqvst{display:flex;flex-wrap:wrap;gap:4px}.eqvch{display:inline-flex;align-items:center;gap:4px;font:600 12px var(--mono,monospace);padding:3px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}.eqvch i{width:8px;height:8px;border-radius:50%;background:var(--line)}.eqvch.on{color:var(--fg);border-color:var(--ok)}.eqvch.on i{background:var(--ok)}
@@ -8013,7 +8013,7 @@ function ldSay(r,lab,adf){const A=ad=>{const l=(lab(ad)||"").replace(/^-$/,"");r
   const res=o.op==="MOV"?`${A(o.ad)}에 값 <b>${String(o.src||"").replace(/^K/,"")}</b>을 넣어요`:o.op==="SET"?`${A(o.ad)}를 켜고 <u>계속 유지</u>해요 (RST 할 때까지)`:o.op==="RST"?`${A(o.ad)}를 꺼요`
     :k==="T"?`타이머 ${A(o.ad)}가 <b>${(o.k||0)/10}초</b>를 세요. 다 세면 ${adf(o.ad)} 접점이 켜져요 (조건이 풀리면 처음부터 다시)`:k==="C"?`카운터 ${A(o.ad)}가 1 올라가요. <b>${o.k||0}번</b>이 되면 ${adf(o.ad)} 접점이 켜져요`
     :`${A(o.ad)}를 켜요 (조건이 안 맞으면 바로 꺼져요)`;
-  return`<span style="color:#1d4f7a">${cond}</span> 이면<br>→ ${res}`}
+  return`<span style="color:color-mix(in srgb,var(--fg) 50%,#2f7bff)">${cond}</span> 이면<br>→ ${res}`}
 /* st = {on,i}  i<프라이머 길이: 기초 카드, 그 뒤: 정답 줄.  h = {target, mine, pic(r), lab, adf, add(r), save(), redraw()} */
 function ldCoachHTML(st,h){const NP=LD_PRIMER.length,T=h.target,N=NP+T.length;if(!st.on)return`<button class="btn" data-co="on" style="width:100%;font-weight:700">래더가 처음이에요 → 한 줄씩 따라 짜기</button>`;
   const i=Math.max(0,Math.min(N,st.i||0)),bar=`<div style="height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:${Math.round(i/N*100)}%;background:#2f6bff"></div></div>`,
@@ -8026,8 +8026,8 @@ function ldCoachHTML(st,h){const NP=LD_PRIMER.length,T=h.target,N=NP+T.length;if
    body=`<p class="sub" style="margin:8px 0 2px">${i-NP+1}번째 줄 / 전체 ${T.length}줄</p><h3 style="margin:0 0 4px">${esc(r.c||"")}</h3>
     <p style="margin:0;line-height:1.7">${ldSay(r,h.lab,h.adf)}</p>
     <div style="overflow-x:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#fff">${h.pic(r)}</div>
-    ${!ok&&h.diff?`<p style="margin:8px 0 0;font-weight:700;color:#d32f2f">내 래더 ${h.diff.idx+1}번째 줄이 달라요: ${h.diff.why}</p><p class="sub" style="margin:2px 0 0">내가 넣은 줄 (빨간 칸이 틀린 곳)</p><div style="overflow-x:auto;border:2px solid #e53935;border-radius:8px;background:#fff">${h.pic(h.diff.m)}</div><p class="sub" style="margin:4px 0 0">아래 래더에서 빨간 칸을 눌러 고쳐요.</p>`
-     :`<p style="margin:6px 0 0;font-weight:700;color:${ok?"#1b8a3a":"#b26a00"}">${ok?"내 래더에 이 줄이 있어요. 다음으로 가요.":"아래 래더의 맨 아래 빈 줄에 이 그림대로 넣어 보세요. (접점 순서는 달라도 돼요)"}</p>`}
+    ${!ok&&h.diff?`<p style="margin:8px 0 0;font-weight:700;color:var(--bad)">내 래더 ${h.diff.idx+1}번째 줄이 달라요: ${h.diff.why}</p><p class="sub" style="margin:2px 0 0">내가 넣은 줄 (빨간 칸이 틀린 곳)</p><div style="overflow-x:auto;border:2px solid #e53935;border-radius:8px;background:#fff">${h.pic(h.diff.m)}</div><p class="sub" style="margin:4px 0 0">아래 래더에서 빨간 칸을 눌러 고쳐요.</p>`
+     :`<p style="margin:6px 0 0;font-weight:700;color:var(${ok?"--ok":"--warn"})">${ok?"내 래더에 이 줄이 있어요. 다음으로 가요.":"아래 래더의 맨 아래 빈 줄에 이 그림대로 넣어 보세요. (접점 순서는 달라도 돼요)"}</p>`}
     ${nav(ok?"":h.diff?`<button class="btn" data-co="fix">정답으로 고쳐줘</button>`:`<button class="btn" data-co="add">이 줄 넣어줘</button>`)}`}
   return`<div class="exp" style="margin:0;padding:10px 12px">${head}${body}</div>`}
 function ldCoachBind(el,st,h){const NP=LD_PRIMER.length,N=NP+h.target.length,go=()=>{h.save();h.redraw()};
@@ -8083,7 +8083,7 @@ function plScan(s,rungs,dt){
   if(pb<0.98&&s.posB>=0.98)s.seq+="B+";if(pb>0.02&&s.posB<=0.02)s.seq+="B-";
 }
 function plWarn(rungs){const w=[],seen={};
-  rungs.forEach((r,i)=>{if(!r.out||!r.out.ad)return;if(r.out.op==="OUT"&&/^[YM]/.test(r.out.ad)){if(seen[r.out.ad]!==undefined)w.push(`${r.out.ad}를 OUT으로 두 번 썼어(이중 코일). 아래쪽 렁만 적용돼요.`);seen[r.out.ad]=i}
+  rungs.forEach((r,i)=>{if(!r.out||!r.out.ad)return;if(r.out.op==="OUT"&&/^[YM]/.test(r.out.ad)){if(seen[r.out.ad]!==undefined)w.push(`${r.out.ad}를 OUT으로 두 번 썼어요(이중 코일). 아래쪽 줄만 적용돼요.`);seen[r.out.ad]=i}
     if(r.out.op==="OUT"&&/^[TC]/.test(r.out.ad)&&!(r.out.k>0))w.push(`${r.out.ad}에 K값(설정값)이 없어요.`);
     if(r.out.ad[0]==="X")w.push("X는 입력이라 코일로 쓸 수 없어요.")});return w}
 function plGrade(les){
@@ -12396,7 +12396,7 @@ function siHmiView(p,H){const tool=SI.tool;
   $("#sihclr").onclick=()=>{SI.hmi=[];SI.sel=0;SI.res.h=null;SI.res.hbad=null;siSave();siView(p)};
   $("#sihrun").onclick=()=>siRun(p,"h");prop()}
 /* ---------- 시운전: 미니 스마트공장 + 내 HMI / 수집 화면 ---------- */
-function siStart(single){const S=SF;if(S.estop||S.alarm)return;S.single=!!single;S.single0=S.cnt.tot;
+function siStart(single){const S=SF;if(!S||S.estop||S.alarm)return;S.single=!!single;S.single0=S.cnt.tot;
   if(S.done||!S.mag.length){S.cnt={tot:0,M:0,N:0,miss:0};S.done=false;S.log=[];S.slots=Array(5).fill(null);S.bin=[];S.colN=null;S.slotI=[];S.binI=[];if(!S.mag.length)S.mag=SF_SET()}
   if(!S.items.some(i=>i.st!=="done")&&!S.rob.hold&&!S.rob.mv){const B=S.bplc;B.M[1]=0;B.Y[0]=0;B.Y[7]=0;B.Y[10]=0;B.Y[11]=0;B.M[10]=0}S.hp[100]=.3}
 function siBit(ad){const S=SF;if(ad==="M100")siStart(false);else if(ad==="M103")siStart(true);else if(ad==="M101"){S.hp[101]=.3;S.single=false}
@@ -12729,7 +12729,7 @@ function sfStep(dt){const S=SF,LAD=S.mode==="lad",P=sfPLC(S);S.t+=dt;S.blink+=dt
   if(S.ind){const pv=S.items.find(i=>i.st==="belt"&&!i.vis&&Math.abs(i.x-SF_X.vis)<14);
     {const y=!!(P.Y[12]||P.D[120]===1)&&!S.estop;if(y&&!S.y12p&&!S.shot&&pv)S.shot={it:pv,t:0,blur:motor};S.y12p=y}if(motor)for(const it of S.items)if(it.st==="wait")it.wRun=(it.wRun||0)+dt;
     if(S.shot){const sh=S.shot;if(sh.t===0)S.shotAt=S.t;sh.t+=dt;if(sh.t>=.5){const it=sh.it;it.vis=1;S.vis={n:it.n,c:it.c,t:it.t,ng:sh.blur?1:0,live:1,k:(S.vis?S.vis.k:0)+1,at:S.t};if(sh.blur){S.blurN=(S.blurN||0)+1;sfAlarm("컨베이어가 도는 중에 찍어서 숫자를 못 읽었어요. 카메라 밑에 세우고 찍어요.")}else S.shotN=(S.shotN||0)+1;S.shot=null}}}
-  S.wtT=S.run&&!S.rob.mv&&!S.rob.hold&&S.items.some(i=>i.st==="wait")?(S.wtT||0)+dt:0;
+  S.wtT=(S.run||(!S.ind&&!LAD&&P.M[1]&&!(S.rob.q&&S.rob.q.length)&&!S.rob.gm))&&!S.rob.mv&&!S.rob.hold&&S.items.some(i=>i.st==="wait")?(S.wtT||0)+dt:0;
   sfRobot(dt);
   S.items=S.items.filter(it=>it.st!=="done"||S.t-it.dt<1.2)}
 /* 협동로봇: PLC가 적재부(Y10 A / Y11 B)를 정하고 작업 요청(Y7)을 켜면 집어서 놓고, 끝나면 작업 완료(X12)를 0.5초 보냄 */
@@ -13038,7 +13038,7 @@ function sfHMI(){const S=SF,pg=!SF.ind&&!["t1","t2","mon","rob","dat","alm","set
   return `<div class="hmhead"><i class="hmled" id="hm_led"></i><b id="hm_state">-</b>${S.ind?"":`<button class="hmgear" data-hp="set" aria-label="HMI 시스템 설정" aria-pressed="${pg==="set"}">설정</button>`}<span id="hm_clock"></span></div><div class="hmtabs">${tabs}</div><div class="hmbody">${body}</div>`}
 /* 기능사 HMI: 공개 예시문제의 화면 2개 (테스트공정 · 시운전공정) */
 function sfHMIG(pg,b){const S=SF,gb=(t,inner,c)=>`<fieldset class="hmg ${c||""}"><legend>${t}</legend>${inner}</fieldset>`,lp=(id,l)=>`<span class="hmlp" id="${id}"><i></i>${l}</span>`;
-  const eq=`<div class="hmeq"><span class="hml">장비</span>${b("mag4","매거진: 금속2·비금속2 무작위")}${b("mag1","비금속 1개")}${b("palclr","팔레트 비우기")}${b("estop",S.estop?"비상정지 해제":"비상정지","es")}</div>`;
+  const eq=`<div class="hmeq"><span class="hml">장비</span>${b("mag4","매거진: 금속2·비금속2 무작위")}${b("mag1","비금속 1개")}${b("beltclr","컨베이어 비우기")}${b("palclr","팔레트 비우기")}${b("estop",S.estop?"비상정지 해제":"비상정지","es")}</div>`;
   const my=sgDl(S,pg==="t1"?1:2)||[],sw=my.length?`<div class="hmrow"><button class="hmb" data-h="${S.hmy?"hmy0":"hmy1"}" style="font-size:12px;min-height:30px;padding:4px 10px">${S.hmy?"기본 화면으로 보기":"내가 만든 화면으로 보기"}</button></div>`:`<div class="hmord"><b>내 HMI 화면 만드는 순서</b><ol><li>아래 <b>화면 작화 하러 가기</b> (위쪽 <b>작화</b> 버튼도 같아요)</li><li><b>① 프로젝트 · 통신</b>: 기종 · PLC · Ethernet · IP</li><li><b>② 화면 작화</b>: 오브젝트 놓고 디바이스 · 동작 지정 → 채점</li><li><b>③ 본체에 쓰기</b> → 공장에서 시운전</li><li>통신 오류면 위 <b>설정</b>에서 고치기</li></ol><button class="hmb sw" data-h="sgedit">화면 작화 하러 가기</button></div>`,gear=`<button class="hmb" data-hp="set" style="font-size:12px;min-height:30px;padding:4px 10px">HMI 시스템 설정 (IP · PLC 연결)</button>`;
   if(S.hmy&&my.length)return`<div class="hmtt">${pg==="t1"?"테스트공정":"시운전공정"} · 내 화면</div><svg id="hm_my" data-scr="${pg==="t1"?1:2}" viewBox="0 0 320 180" style="display:block;width:100%;height:auto;aspect-ratio:16/9;flex:none;touch-action:manipulation;border-radius:6px;background:#0b1013;border:2px solid #2a3238;-webkit-user-select:none;user-select:none">${sgSvg(my,true,0,null,S.hdl.err)}</svg>${S.hdl.err?`<div class="hmrow">${gear}</div>`:""}${S.hdl.sig!==sgSig()?`<p class="hmn" style="margin:0;font-size:11.5px;color:#f0b429">작화를 바꾼 뒤 본체에 안 썼어요. HMI에는 전에 쓴 화면이 떠 있어요.</p>`:""}${sw}${eq}`;
   if(pg==="t1")return`<div class="hmtt">테스트공정</div><div class="hmgg">${gb("공급실린더",b("m110","전진")+b("m111","후진"))}${gb("컨베이어",b("m112","동작")+b("m113","정지"))}${gb("센서확인",lp("hm_lsup","공급 적재함")+lp("hm_lgrip","그립 램프"))}${gb("로봇",`<div class="hmrow">${b("m114","초기위치이동")}${b("m115","적재위치이동")}</div>`+gb("그리퍼",b("m116","clamp")))}</div><div class="hmrow"><button class="hmb sw" data-hp="t2">시운전공정 화면전환</button></div>${sw}${S.exam===1?`<p class="hmn" style="margin:0;font-size:12px;color:#9fc4b2">시험1은 이 화면(테스트공정)만 만들어요. 시운전공정 화면은 위쪽 <b>시험 선택</b>에서 시험2로 바꿔요.</p>`:""}${eq}`;
@@ -13055,7 +13055,7 @@ function sfHMIlive(){const S=SF,LAD=S.mode==="lad",P=S.plc,set=(id,v)=>{const e=
   const led=document.getElementById("hm_led");if(led)led.className="hmled "+(LAD?(S.estop?"r":S.alarm?"y":P.run?"g":""):S.estop||S.rob.hit?"r":S.alarm?"y":S.run?"g":"");
   set("hm_plc",P.run?"RUN":"STOP");set("hm_d20",`${P.D[20]||0} (${Math.round((P.D[20]||0)/40)}%)`);
   set("hm_state",(S.fk?"고장 찾기 · ":"")+(LAD?(S.estop?"비상정지":`내 래더 · PLC ${P.run?"RUN":"STOP"}`):S.estop?"비상정지":S.rob.hit?"로봇 보호 정지":S.alarm?"알람":!S.ind?(AP.M[0]?"연속동작":AP.M[2]||AP.M[1]?"단속동작":"대기"):S.done?"생산 완료":S.run?"자동 운전":S.auto?"자동 대기":"수동"));set("hm_clock",sfClock());
-  const st=document.getElementById("sfst");if(st){const msg=LAD?(S.estop?"비상정지 중 (X11 OFF) · 출력 전원이 끊겼어요":!P.run?"내 래더 · PLC STOP · 래더 창에서 ▶ RUN":S.alarm?""+S.alarm:P.M[0]&&!S.lad.some(r=>r.out&&r.out.ad==="Y0")?"내 래더에 공급(Y0) 렁이 없어서 컨베이어만 돌아요. 과제 2부터 풀거나, 래더 창 위쪽에서 '샘플'을 누르면 전체 공정이 돌아가요.":`내 래더 RUN · 컨베이어 ${S.motor?"운전":"정지"} · 적재 ${S.cnt.tot}개${S.cnt.miss?` (오적재 ${S.cnt.miss})`:""}`):S.estop?"비상정지 중 · 해제 후 리셋해요":S.rob.hit?"로봇 보호 정지 · 로봇 화면에서 해제해요":!S.rob.on&&S.items.some(it=>it.st==="wait")?"로봇 서보가 꺼져 있어요. 로봇 화면에서 켜요.":S.alarm?""+S.alarm:S.wtT>4?"도착한 부품을 로봇이 안 집어요 · 로봇 화면에서 서보 ON·보호정지 해제를 확인해요":S.done?`생산 종료 (${S.cnt.tot}개, 오적재 ${S.cnt.miss}개)`:!S.ind?(S.run?`연속동작 중 · 적재 ${S.cnt.tot}개${S.cnt.miss?` (오적재 ${S.cnt.miss})`:""}${S.mag.length?"":" · 매거진이 비었어요 (장비 → 매거진)"}`:sfAP(S).M[2]||sfAP(S).M[1]?`단속동작 중 · 적재 ${S.cnt.tot}개`:`대기 · 적재 ${S.cnt.tot}개 · HMI 시운전공정에서 단속동작/연속동작`):S.run?`자동 운전 중 · ${S.cnt.tot}/${S.target}개`:S.auto?"대기 · HMI에서 ▶ 연속동작":"수동 모드";{const mm=S.fk?"고장 찾기 중 · "+msg:msg;if(st.textContent!==mm)st.textContent=mm}}
+  const st=document.getElementById("sfst");if(st){const RG=S.rob,DV=`공급실린더 ${S.sup<=.02?"후진":S.sup>=.99?"전진":"움직이는 중"} · 컨베이어 ${S.motor?"운전":"정지"}${S.ind?"":` · 그리퍼 ${(RG.g||0)>=.9?"닫힘":(RG.g||0)<=.1?"열림":"움직이는 중"} · 로봇 ${RG.gm||(RG.q&&RG.q.length)||S.tch.mv?"움직이는 중":sfHomeG(S)?"초기위치":"초기위치 아님"}`}`,E1=!S.ind&&S.exam===1;const msg=LAD?(S.estop?`비상정지 중 (X${S.ind?11:14} OFF) · 출력 전원이 끊겼어요`:!P.run?"내 래더 · PLC STOP · 래더 창에서 ▶ RUN":S.alarm?""+S.alarm:P.M[0]&&!S.lad.some(r=>r.out&&r.out.ad==="Y0")?`내 래더에 공급(Y0) 줄이 없어서 공작물이 안 나와요. ${S.ind?"과제 2":"과제 3"}부터 풀거나, 래더 창 위쪽에서 '샘플'을 누르면 전체 공정이 돌아가요.`:E1?"내 래더 RUN · "+DV:`내 래더 RUN · 컨베이어 ${S.motor?"운전":"정지"} · 적재 ${S.cnt.tot}개${S.cnt.miss?` (오적재 ${S.cnt.miss})`:""}`):S.estop?(E1?"비상정지 중 · 비상정지 해제를 눌러요":"비상정지 중 · 해제 후 리셋해요"):S.rob.hit?"로봇 보호 정지 · 로봇 화면에서 해제해요":!S.rob.on&&S.items.some(it=>it.st==="wait")?"로봇 서보가 꺼져 있어요. 로봇 화면에서 켜요.":S.alarm?""+S.alarm:S.wtT>3&&!S.ind&&!sfHomeG(S)?"로봇이 초기위치에 없어서 PLC가 작업 요청을 안 보내요 · 테스트공정 화면에서 초기위치이동을 눌러요":S.wtT>4?"도착한 부품을 로봇이 안 집어요 · 로봇 화면에서 서보 ON·보호정지 해제를 확인해요":S.done?`생산 종료 (${S.cnt.tot}개, 오적재 ${S.cnt.miss}개)`:E1?DV:!S.ind?(S.run?`연속동작 중 · 적재 ${S.cnt.tot}개${S.cnt.miss?` (오적재 ${S.cnt.miss})`:""}${S.mag.length?"":" · 매거진이 비었어요 (장비 → 매거진)"}`:sfAP(S).M[2]||sfAP(S).M[1]?`단속동작 중 · 적재 ${S.cnt.tot}개`:`대기 · 적재 ${S.cnt.tot}개 · HMI 시운전공정에서 단속동작/연속동작`):S.run?`자동 운전 중 · ${S.cnt.tot}/${S.target}개`:S.auto?"대기 · HMI에서 ▶ 연속동작":"수동 모드";{const mm=S.note&&performance.now()<S.note[1]&&!S.estop&&!S.rob.hit?S.note[0]:S.fk?"고장 찾기 중 · "+msg:msg;if(st.textContent!==mm)st.textContent=mm}}
   const io=document.getElementById("sfio");if(io)io.innerHTML=sfIO()}
 /* PLC 입출력·데이터 레지스터 */
 function sfIO(){const S=SF,LAD=S.mode==="lad",P=sfPLC(S),xi=sfXaddr(S),dot=on=>`<i class="sfd ${on?"on":""}"></i>`,man=!LAD&&!S.auto;
@@ -13126,7 +13126,7 @@ function sflMnem(rungs){const L=[],MN={a:["LD","AND","OR"],b:["LDI","ANI","ORI"]
     const o=r.out;L.push(o.op==="BRST"?`BRST ${o.ad} K${o.k}`:o.op==="SUB"?`SUB ${o.src} K${o.k} ${o.ad}`:o.op==="MOV"?`MOV ${o.src||"K0"} ${o.ad}`:o.op==="OUT"&&/^[TC]/.test(o.ad)?`OUT ${o.ad} K${o.k||0}`:`${o.op} ${o.ad}`)});
   L.push("END");return L}
 function sflWarn(rungs){const w=[],seen={};rungs.forEach((r,i)=>{const o=r.out;if(!o||!o.ad)return;
-  if(o.op==="OUT"&&/^[YM]/.test(o.ad)){if(seen[o.ad]!==undefined)w.push(`${o.ad}를 OUT으로 두 번 썼어(이중 코일). 아래쪽 렁만 적용돼요.`);seen[o.ad]=i}
+  if(o.op==="OUT"&&/^[YM]/.test(o.ad)){if(seen[o.ad]!==undefined)w.push(`${o.ad}를 OUT으로 두 번 썼어요(이중 코일). 아래쪽 줄만 적용돼요.`);seen[o.ad]=i}
   if(o.op==="OUT"&&/^[TC]/.test(o.ad)&&!(o.k>0))w.push(`${o.ad}에 K값(설정값)이 없어요.`)});
   if(SF&&SF.ind&&!rungs.some(r=>r.out&&r.out.op==="MOV"&&r.out.ad==="D20"))w.push("D20(속도 지령)에 값을 안 넣으면 컨베이어가 0%라 안 움직여요. MOV K2400 D20 처럼 넣어 주세요.");return w}
 
@@ -13346,7 +13346,7 @@ function sflCss(){if(document.getElementById("sflcss"))return;const st=document.
 #sflmax{margin-left:auto;padding:6px 10px;min-height:34px}
 .sfvw.min button:not([data-v=tg]){display:none}
 .tphd{display:flex;align-items:center;gap:8px;margin:-2px 0 6px}.tphd b{font:800 15px system-ui,sans-serif;color:#fff;background:#2b3a55;border-radius:6px;padding:3px 8px}.tphd span{font:600 12px system-ui,sans-serif;color:#9fb3c8}.tphd i{margin-left:auto;font:700 11px system-ui,sans-serif;font-style:normal;padding:2px 8px;border-radius:9px;background:#555;color:#fff}.tphd i.g{background:#1b8a3a}.tphd i.r{background:#b3261e}
-.tpm{margin-bottom:6px}.tpm .tdir[aria-pressed=true]{background:#f08c00;border-color:#f08c00;color:#fff}
+.tpm{margin-bottom:6px}.tpm .tdir[aria-pressed=true]{background:#f08c00;border-color:#f08c00;color:#1f1300}
 .tjg6{grid-template-columns:repeat(3,1fr)!important}.tjg6 button:disabled{opacity:.35}
 .tprog li.pc{box-shadow:inset 4px 0 0 #1565ff;background:rgba(21,101,255,.08)}.sfvw button[data-v=tg]{background:rgba(29,35,32,.82);color:#fff;border-color:rgba(255,255,255,.3)}`;document.head.appendChild(st)}
 function sflDraw(){if(typeof gxOn==="function"&&gxOn()){GXH=GXH_SF;return gxDraw()}const el=document.getElementById("sflad");if(!el)return;sflCss();const sc0=(document.getElementById("sflrungs")||{}).scrollTop||0;const S=SF,P=S.plc,lad=S.mode==="lad",live=lad&&P.run,T=sflTs()[S.task||0];
@@ -14134,9 +14134,9 @@ function sftSheet(i,isNew){const S=SF,cur=isNew?{op:"J",pt:"P1"}:S.tprog[i],o={.
 function rbFeed(){const S=SF,C={r:["빨강","#e23b34"],b:["파랑","#2f6df0"],w:["흰색","#f1f1ee"]};S.fd=S.fd||{n:1,c:"r"};const F=S.fd,room=10-S.mag.length,dot=(c,t)=>`<i style="background:${c}">${t||""}</i>`;
   sfPanel(`<h3 style="margin:0">공작물 넣기</h3><p class="sub" style="margin:0">매거진 ${S.mag.length}/10 · 왼쪽부터 먼저 나가요.</p><div class="rbmag">${S.mag.length?S.mag.map(m=>S.ind?dot(C[m[3]||"w"][1],m[2]):dot(m[0]==="M"?"#b8c2cc":"#f4f4f0",m[0]==="M"?"금":"비")).join(""):`<small class="sub">비어 있어요</small>`}</div>
    ${S.ind?`<div class="row">${[1,2,3,4,5].map(n=>`<button class="chip" data-fn="${n}" aria-pressed="${F.n===n}">${n}</button>`).join("")}</div><div class="row">${Object.entries(C).map(([k,[l]])=>`<button class="chip" data-fc="${k}" aria-pressed="${F.c===k}">${l}</button>`).join("")}<button class="btn pri" data-fa="one">숫자 ${F.n} · ${C[F.c][0]} 넣기</button></div><div class="row"><button class="btn" data-fa="set">1~5번 무작위 한 벌</button>`
-    :`<div class="row"><button class="btn pri" data-fa="M">금속 넣기</button><button class="btn pri" data-fa="W">비금속 넣기</button><button class="btn" data-fa="set">2개씩 무작위</button>`}<button class="btn" data-fa="clr">매거진 비우기</button><button class="btn" data-fa="all">설비 위 공작물 치우기</button></div><p class="sub" style="margin:0">일부러 같은 재질만 넣거나 비워 두면 '팔레트가 찼을 때', '공작물이 없을 때' 프로그램이 어떻게 되는지 볼 수 있어요.</p>`,d=>{
+    :`<div class="row"><button class="btn pri" data-fa="M">금속 넣기</button><button class="btn pri" data-fa="W">비금속 넣기</button><button class="btn" data-fa="set">2개씩 무작위</button>`}<button class="btn" data-fa="clr">매거진 비우기</button><button class="btn" data-fa="all">컨베이어·팔레트 비우기</button></div><p class="sub" style="margin:0">일부러 같은 재질만 넣거나 비워 두면 '팔레트가 찼을 때', '공작물이 없을 때' 프로그램이 어떻게 되는지 볼 수 있어요.</p>`,d=>{
     d.querySelectorAll("[data-fn]").forEach(b=>b.onclick=()=>{F.n=+b.dataset.fn;rbFeed()});d.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{F.c=b.dataset.fc;rbFeed()});
-    d.querySelectorAll("[data-fa]").forEach(b=>b.onclick=()=>{const k=b.dataset.fa;if(k==="clr")S.mag=[];else if(k==="all"){S.items=S.items.filter(i=>i.st==="robot"||i.st==="done")}else{const add=k==="one"?[["M",20,F.n,F.c]]:k==="set"?(S.ind?siSet():sfMagG()):[[k,20]];S.mag=S.mag.concat(add).slice(0,10);S.done=false;if(S.alarm&&S.alarm.startsWith("공급"))S.alarm=null}rbFeed()})})}
+    d.querySelectorAll("[data-fa]").forEach(b=>b.onclick=()=>{const k=b.dataset.fa;if(k==="clr")S.mag=[];else if(k==="all"){S.items=S.items.filter(i=>i.st==="robot"||i.st==="done");S.slots=Array(sfNS()).fill(null);S.slotI=[];S.bin=[];S.binI=[];S.colN=null;S.cnt={tot:0,M:0,N:0,miss:0};S.single0=0}else{const add=k==="one"?[["M",20,F.n,F.c]]:k==="set"?(S.ind?siSet():sfMagG()):[[k,20]];S.mag=S.mag.concat(add).slice(0,10);S.done=false;if(S.alarm&&S.alarm.startsWith("공급"))S.alarm=null}rbFeed()})})}
 /* ---------- 소리 (공기 · 모터 · 그리퍼 · 알람) ---------- */
 const RBS={on:false,ac:null,p:{}};
 function rbSound(on){RBS.on=on;if(!on){if(RBS.ac)RBS.ac.close().catch(()=>{});RBS.ac=null;return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=RBS.ac=new C(),n=a.createBuffer(1,a.sampleRate,a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;RBS.nb=n;const mk=(f,t)=>{const o=a.createOscillator(),l=a.createBiquadFilter(),g=a.createGain();o.type=t;o.frequency.value=f;l.type="lowpass";l.frequency.value=f*5;g.gain.value=0;o.connect(l);l.connect(g);g.connect(a.destination);o.start();return{o,g}};RBS.cv=mk(62,"sawtooth");RBS.rb=mk(150,"triangle");RBS.p={}}
@@ -14162,7 +14162,8 @@ function rbOpen(ws){const bar=ws.querySelector("#sfiob");if(bar){const b=documen
 @media (orientation:portrait){#sftch:not(:has(.rbco)):not(:has(.rbexb)){overflow-y:auto}#sftch:not(:has(.rbco)):not(:has(.rbexb))>div{flex:none;overflow:visible}}
 .rbsub{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}.rbsub .eqwsbar{color:#e8ecee;flex:none}.rbsubb{flex:1;min-height:0;overflow:auto;padding:12px 12px 40px}.rbsubb>.panel{max-width:900px;margin:0 auto;min-height:0}.rbsub #rbsubp>h2{display:none}.rbsub [data-sft=g],.rbsub [data-sft=f],.rbsub [data-sit=f],.rbsub [data-sit=g]{display:none}@media (max-width:640px){.sfexl{display:none}}
 .rbopt{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#9fc4b2;margin:0 0 8px;min-height:28px}
-.rbtools .btn{padding:7px 11px;font-size:13px;min-height:38px}.rbtools{gap:6px;flex-wrap:wrap}.rbloop{gap:5px;align-items:center;flex-wrap:wrap}.rbloop small{font-weight:700;font-size:12.5px;margin-right:2px}.rbloop .chip{padding:5px 10px;font-size:12.5px}
+.rbtools .btn{padding:7px 11px;font-size:13px;min-height:38px}.rbtools{gap:6px;flex-wrap:wrap}.rbloop{gap:5px;align-items:center;flex-wrap:wrap}.pladdr .chip small{font-size:11px}.tpts span,.tpd .chip{font-size:13px}.tpd .chip[aria-pressed=true]{background:#2f62e8;border-color:#2f62e8;color:#fff}.rbmon h5 small{font-size:11.5px!important}.gxpg .sub,.gxdlg .sub{color:#4b565e!important}#sfhmi .hmv{font-size:14px}
+.rbloop small{font-weight:700;font-size:12.5px;margin-right:2px}.rbloop .chip{padding:5px 10px;font-size:12.5px}
 .tprog li.off span{opacity:.45;text-decoration:line-through}.tprog li.memo span{color:var(--muted);font-style:normal}.tprog li.ins{border-bottom:3px solid var(--accent)}
 .rbmon{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:10px;display:flex;flex-direction:column;gap:7px;font-size:13px}.rbmon h5{margin:4px 0 0;font-size:12.5px}.rbmon h5 small{font-weight:400;color:var(--muted)}#rbcy{font-size:12.5px;color:var(--muted)}
 .rbspd{display:flex;align-items:center;gap:9px}.rbspd input{flex:1;min-width:80px;accent-color:var(--accent)}.rbspd b{width:42px;text-align:right}
@@ -14428,7 +14429,7 @@ function sghView(p,tabs){if(typeof siCss==="function")siCss();const S=SF,H=sgIni
 .hgxsim{background:#1e2529;border-radius:9px;padding:12px}.hgxsim svg{display:block;width:100%;height:auto;background:#10161a;border-radius:3px;touch-action:none}.hgxmon{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}.hgxmon span{border:1px solid #c6cdd3;border-radius:3px;background:#fff;padding:2px 7px}.hgxmon .on{background:#d5f0de;border-color:#5cb97e}
 @media (max-width:860px){.hgxw{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;overflow:auto;align-content:start}.hgxtr{order:3;border:0;border-top:1px solid #cfd5da;overflow:visible}.hgxm .sg{order:-1;margin:0}.hgxc{min-height:auto}.hgxv{flex:none;padding:9px}.hgxp{border:0;border-top:1px solid #cfd5da;min-height:auto;overflow:visible}.hgxs small{font-size:12px}}
 @media (max-width:860px) and (orientation:landscape){.hgxw{grid-template-columns:minmax(0,1fr) 210px}.hgxp{border-left:1px solid #cfd5da}.hgxm button,.hgxt,.hgxt button{min-height:30px;height:30px}.hgxb button{height:32px}}
-.hgx .exp{background:#fff;color:#1b2126;border:1px solid #d5dadf}.hgx .sireq small{color:inherit}
+.hgx{--ok:#2e7d4a;--bad:#c0392b;--warn:#8a5a10}.hgx .exp{background:#fff;color:#1b2126;border:1px solid #d5dadf}.hgx .sireq small{color:inherit}
 @media (max-height:500px) and (orientation:landscape){.hgxt,.hgxt button{min-height:28px;height:28px}.hgxm button{min-height:30px;height:30px}.hgxb{padding:1px 6px}.hgxb button{height:30px}.hgxst{display:none}.hgxw{grid-template-columns:minmax(0,1fr) 200px;grid-auto-rows:auto;grid-template-rows:minmax(0,1fr);overflow:hidden}.hgxtr{display:none}.hgxp{overflow:auto;min-height:0}.hgxc{display:grid;grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}.hgxs{grid-column:1/3;padding-top:2px}.hgxs button{min-height:28px}.hgxv{grid-column:2;grid-row:2;padding:6px;min-height:0}.hgxsc{max-width:calc((100vh - 134px)*16/9)}.hgxo{grid-column:1;grid-row:2;flex-direction:column;overflow-y:auto;border:0;border-right:1px solid #cfd5da;padding:2px}.hgxo button{flex:none;min-height:42px;padding:2px}}
 `;document.head.appendChild(s)})();
 /* ---------- 화면 ---------- */
@@ -14547,7 +14548,7 @@ function sgSend(){const S=SF,H=sgInit(S),pc=sgPjCheck(),f=pc.items.find(i=>!i[0]
 const sgSig=()=>{const H=sgInit(SF);return JSON.stringify([H[1],H[2]])};
 function sgErrSet(){const D=SF.hdl;if(D){const f=sgPjCheck().items.find(i=>!i[0]);D.err=f?f[1]+" 설정을 확인해요":""}}
 /* 시험1 ↔ 시험2 바꾸기 */
-function sfExam(n){const S=SF;if(!S||S.ind)return;S.exam=n;S.hmi=n===1?"t1":"t2";const r=sflExR();if((S.task||0)<r[0]||(S.task||0)>r[1])S.task=r[0];sfSave();
+function sfExam(n){const S=SF;if(!S||S.ind)return;S.exam=n;S.hmi=n===1?"t1":"t2";const r=sflExR();if((S.task||0)<r[0]||(S.task||0)>r[1])S.task=r[0];sfReset(true);S.note=[`시험${n}로 바꿨어요. 장비를 처음 상태로 돌렸어요.`,performance.now()+5000];sfSave();if(S.rmode==="teach")sftDraw();
   const b=document.getElementById("sfexb");if(b)b.innerHTML=sfExLab();const h=document.getElementById("sfhmi");if(h){h.innerHTML=sfHMI();sfHMIlive()}if(typeof sflDraw==="function")sflDraw();const m=document.getElementById("sfmis");if(m)m.innerHTML=sfMisHTML()}
 const sfExLab=()=>SF.exam===1?"시험1<span class=\"sfexl\"> 테스트공정</span> ⇄":"시험2<span class=\"sfexl\"> 시운전공정</span> ⇄";
 function sfOpen(p){if(RB.sub){rbSubEnd(1);return}sflCss();if(typeof siCss==="function")siCss();const ws=document.createElement("div");ws.className="eqws sfws";ws.id="sfws";ws.setAttribute("role","dialog");ws.setAttribute("aria-label","미니 스마트공장");
@@ -14561,8 +14562,8 @@ function sfOpen(p){if(RB.sub){rbSubEnd(1);return}sflCss();if(typeof siCss==="fun
   hmi.onchange=e=>{const t=e.target.closest("[data-pj2]");if(!t)return;sgInit(SF).pj[t.dataset.pj2]=t.value;SF.hpg=null;sgErrSet();sfSave();draw()};
   hmi.onclick=e=>{const t=e.target.closest("[data-hp],[data-h]");if(!t||t.disabled)return;const S=SF;
     if(t.dataset.hp){S.hmi=t.dataset.hp;draw();return}
-    const h=t.dataset.h;
-    if(/^m1[01]\d$/.test(h)){const m=+h.slice(1);S.hp[m]=.3;if(!S.ind){if(m>=110&&m<=116){S.t1u=S.t1u||{};S.t1u[m]=1;if(Object.keys(S.t1u).length>=7)sfMis("t1")}if(m===102&&(S.cnt.tot||S.log.length))sfMis("cnt");if((m===100||m===103||m===102)&&!S.estop)S.alarm=null;if((m===100||m===103)&&!S.estop&&!sfPLC(S).M[1]&&!S.rob.hold&&!(S.rob.q&&S.rob.q.length)){const st=S.items.filter(i=>i.st==="sp"||i.st==="belt"||i.st==="wait");if(st.length){S.mag=st.map(i=>[i.t,i.h||20]).concat(S.mag).slice(0,10);S.items=S.items.filter(i=>!st.includes(i));sfAlarm(`컨베이어에 남은 공작물 ${st.length}개를 매거진에 다시 넣었어요 (초기 상태).`);S.alarm=null}}if(m===100||m===103){if(S.estop)return;if(S.ackRst){sfMis("estop");S.ackRst=false}}}return}
+    const h=t.dataset.h;S.note=null;
+    if(/^m1[01]\d$/.test(h)){const m=+h.slice(1);if(!S.ind&&S.exam===1&&!S.estop&&m>=110)S.alarm=null;S.hp[m]=.3;if(!S.ind){if(m>=110&&m<=116){S.t1u=S.t1u||{};S.t1u[m]=1;if(Object.keys(S.t1u).length>=7)sfMis("t1")}if(m===102&&(S.cnt.tot||S.log.length))sfMis("cnt");if((m===100||m===103||m===102)&&!S.estop)S.alarm=null;if((m===100||m===103)&&!S.estop&&!sfPLC(S).M[1]&&!S.rob.hold&&!(S.rob.q&&S.rob.q.length)){const st=S.items.filter(i=>i.st==="sp"||i.st==="belt"||i.st==="wait");if(st.length){S.mag=st.map(i=>[i.t,i.h||20]).concat(S.mag).slice(0,10);S.items=S.items.filter(i=>!st.includes(i));sfAlarm(`컨베이어에 남은 공작물 ${st.length}개를 매거진에 다시 넣었어요 (초기 상태).`);S.alarm=null}}if(m===100||m===103){if(S.estop)return;if(S.ackRst){sfMis("estop");S.ackRst=false}}}return}
     if(/^m[sra]\d+$/.test(h)){const m=+h.slice(2),k=h[1];S.hl=S.hl||{};const v=k==="s"?1:k==="r"?0:S.hl[m]?0:1;if(v)S.hl[m]=1;else{delete S.hl[m];sfPLC(S).M[m]=0}return}
     if(h==="sgping"){S.hpg={run:1};draw();setTimeout(()=>{if(SF!==S||!S.hpg||!S.hpg.run)return;S.hpg={lines:sgPing()};if(S.hmi==="set")draw()},1300);return}
     if(h==="sgsetok"){sgErrSet();S.hpg=null;sfSave();draw();return}
@@ -14580,8 +14581,9 @@ function sfOpen(p){if(RB.sub){rbSubEnd(1);return}sflCss();if(typeof siCss==="fun
     else if(h==="refill"){S.mag=SF_SET().slice(0,Math.max(0,10-S.items.filter(i=>i.st!=="done").length));if(S.alarm&&S.alarm.startsWith("공급"))S.alarm=null}
     else if(h==="rob_on"){S.rob.on=!S.rob.on}else if(h==="rs-"||h==="rs+"){S.rob.spd=Math.max(20,Math.min(100,S.rob.spd+(h==="rs+"?20:-20)))}
     else if(h==="near"){S.rob.near=!S.rob.near}else if(h==="hit"){if(!S.rob.hit){S.rob.hit=true;sfAlarm("로봇 충돌 감지: 보호 정지했어요.")}else{S.rob.hit=false;if(S.alarm&&S.alarm.startsWith("로봇 충돌"))S.alarm=null;S.hitOk=1}}
-    else if(h==="palclr"){S.slots=Array(sfNS()).fill(null);S.slotI=[];S.bin=[];if(S.alarm&&/적재부|팔레트/.test(S.alarm))S.alarm=null}
-    else if(h==="estop"){if(!S.estop){S.estop=true;sfAlarm("비상정지 버튼이 눌렸어요.")}else{S.estop=false;S.ackRst=true}}
+    else if(h==="beltclr"){const L=S.items.filter(i=>i.st!=="robot"&&i.st!=="done"),n=L.length,cy=!!sfPLC(S).M[1]||S.run;S.items=S.items.filter(i=>!L.includes(i));if(n&&S.mode!=="lad"){const C=S.bplc.C;S.bplc=sflNew();S.bplc.C=C;S.sv=-1}S.note=[n?`컨베이어에서 ${n}개를 치웠어요.${cy?S.mode==="lad"?" 내 래더가 기다리는 중이면 종료하고 다시 시작해요.":" 운전도 멈췄어요. 다시 돌리려면 운전 버튼을 눌러요.":""}`:"컨베이어 위에 공작물이 없어요.",performance.now()+7000]}
+    else if(h==="palclr"){const pn=S.slots.filter(Boolean).length+S.bin.length;S.slots=Array(sfNS()).fill(null);S.slotI=[];S.bin=[];S.binI=[];S.colN=null;S.cnt={tot:0,M:0,N:0,miss:0};S.single0=0;const bn=S.items.filter(i=>i.st==="belt"||i.st==="wait").length,rs=S.ind||S.exam===1?"":" 물품적재량 숫자는 PLC가 세는 값이라 리셋을 눌러야 0이 돼요.",pw=S.ind?"적재부":"팔레트";S.note=[(pn?`${pw}에서 ${pn}개를 치웠어요.${rs}`:`${pw}는 이미 비어 있어요.${bn||!rs?"":" 물품적재량 숫자를 0으로 하려면 리셋을 눌러요."}`)+(bn&&!S.ind?` 컨베이어 위 ${bn}개는 '컨베이어 비우기'로 치워요.`:""),performance.now()+7000];if(S.alarm&&/적재부|팔레트/.test(S.alarm))S.alarm=null}
+    else if(h==="estop"){if(!S.estop){S.estop=true;sfAlarm("비상정지 버튼이 눌렸어요.")}else{S.estop=false;S.ackRst=true;if(!S.ind&&S.exam===1){S.alarm=null;S.note=["비상정지를 해제했어요. 버튼을 눌러 장치를 다시 확인해요.",performance.now()+5000]}}}
     draw()};
   sfHmiAct=h=>{const b=document.createElement("button");if(String(h).startsWith("hp:"))b.dataset.hp=h.slice(3);else b.dataset.h=h;hmi.onclick({target:{closest:()=>b}})};/* 3D HMI 화면을 눌렀을 때도 같은 동작 */
   /* 수동 조작: 누르고 있는 동안만 */
@@ -14766,7 +14768,14 @@ function s3TexPanel(){return s3Cv(512,512,(c,w,h)=>{c.fillStyle="#d9dcdf";c.fill
  c.fillStyle="#2b3136";c.fillRect(440,230,22,70);c.fillStyle="#f0b429";c.beginPath();c.moveTo(70,440);c.lineTo(100,388);c.lineTo(130,440);c.fill();c.fillStyle="#1d2320";c.beginPath();c.moveTo(106,398);c.lineTo(92,420);c.lineTo(101,420);c.lineTo(95,436);c.lineTo(111,412);c.lineTo(102,412);c.lineTo(108,398);c.fill()})}
 /* HMI 화면 (실고 디자인): 연속·단속·종료·리셋 버튼 + 상태 + 적재량. 3D 화면에서 직접 눌러요 */
 const S3HB_O=[["start","▶ 연속","#1f9d55"],["single","1회 단속","#2a6fdb"],["stop","■ 종료","#52606d"],["reset","↺ 리셋","#52606d"]],S3HB_G=[["m103","단속동작","#2a6fdb"],["m100","연속동작","#1f9d55"],["m101","종료","#52606d"],["m102","리셋","#b42318"]],s3HB=()=>SF&&!SF.ind?S3HB_G:S3HB_O;
-function s3TexHMI(S){{const L=sgMy(S);if(L)return s3Cv(512,320,(c,w,h)=>sgCanvas(c,w,h,L,S.hdl.err))}const P=sfPLC(S),G=!S.ind,run=G?!!(P.M[0]||P.M[1]):S.mode==="lad"?!!P.M[0]:S.run,st=S.estop?"비상정지":S.rob.hit?"로봇 보호 정지":S.alarm?"알람":S.done?"생산 완료":run?(G?(P.M[0]?"연속동작":"단속동작"):S.single?"단속 운전":"연속 운전"):"정지",col=S.estop||S.rob.hit?"#ff6b5b":S.alarm?"#ffc145":run?"#3ddc84":"#9fb3c8",pr=S3.press&&performance.now()-S3.press[1]<260?S3.press[0]:"";
+const S3HB_T=[["m110","전진","#2a6fdb"],["m111","후진","#2a6fdb"],["m112","동작","#1f9d55"],["m113","정지","#b42318"],["m114","초기위치","#52606d"],["m115","적재위치","#52606d"],["m116","clamp","#52606d"]];
+const s3T1=S=>!S.ind&&(S.exam===1||S.hmi==="t1"||(S.hmi!=="t2"&&S.hscr===1));
+function s3TexT1(S){const P=sfPLC(S),x4=!!sfXaddr(S)[4],y2=!!P.Y[2],pr=S3.press&&performance.now()-S3.press[1]<260?S3.press[0]:"";return s3Cv(512,320,(c,w,h)=>{const rr=(x,y,ww,hh,r,f)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,r);c.arcTo(x,y+hh,x,y,r);c.arcTo(x,y,x+ww,y,r);c.closePath();c.fillStyle=f;c.fill()};
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#13283b");g.addColorStop(1,"#0b1722");c.fillStyle=g;c.fillRect(0,0,w,h);c.textBaseline="middle";c.fillStyle="#e8f1f8";c.font="800 24px system-ui,sans-serif";c.textAlign="left";c.fillText("테스트공정",16,30);c.textAlign="right";c.fillStyle=S.estop?"#ff6b5b":"#9fb3c8";c.font="800 20px system-ui,sans-serif";c.fillText(S.estop?"비상정지":S.rob.hit?"로봇 보호 정지":S.alarm?"알람":"대기",w-16,31);
+  c.textAlign="center";S3HB_T.forEach(([k,l,cl],i)=>{const x=14+i%4*123,y=i<4?64:164;rr(x,y,115,84,14,pr===k?"#f4f7fa":cl);c.fillStyle=pr===k?"#13283b":"#fff";c.font="800 23px system-ui,sans-serif";c.fillText(l,x+57.5,y+43)});
+  [["적재함",x4,"#35c46a"],["그립",y2,"#e5484d"]].forEach(([l,on,cl],i)=>{const x=410+i*58;c.beginPath();c.arc(x,192,17,0,7);c.fillStyle=on?cl:"#1b2429";c.fill();c.strokeStyle=cl;c.lineWidth=3;c.stroke();c.fillStyle="#cfe0ee";c.font="700 15px system-ui,sans-serif";c.fillText(l,x,226)});
+  c.textAlign="left";c.fillStyle="#6f8ba3";c.font="600 17px system-ui,sans-serif";c.fillText(`위: 공급실린더 · 컨베이어   매거진 ${S.mag.length}개`,16,284)})}
+function s3TexHMI(S){{const L=sgMy(S);if(L)return s3Cv(512,320,(c,w,h)=>sgCanvas(c,w,h,L,S.hdl.err))}if(s3T1(S))return s3TexT1(S);const P=sfPLC(S),G=!S.ind,run=G?!!(P.M[0]||P.M[1]):S.mode==="lad"?!!P.M[0]:S.run,st=S.estop?"비상정지":S.rob.hit?"로봇 보호 정지":S.alarm?"알람":S.done?"생산 완료":run?(G?(P.M[0]?"연속동작":"단속동작"):S.single?"단속 운전":"연속 운전"):"정지",col=S.estop||S.rob.hit?"#ff6b5b":S.alarm?"#ffc145":run?"#3ddc84":"#9fb3c8",pr=S3.press&&performance.now()-S3.press[1]<260?S3.press[0]:"";
  return s3Cv(512,320,(c,w,h)=>{const rr=(x,y,ww,hh,r,f)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,r);c.arcTo(x,y+hh,x,y,r);c.arcTo(x,y,x+ww,y,r);c.closePath();c.fillStyle=f;c.fill()};
   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#13283b");g.addColorStop(1,"#0b1722");c.fillStyle=g;c.fillRect(0,0,w,h);c.textBaseline="middle";
   rr(12,10,40,40,9,"#3164f4");c.strokeStyle="#fff";c.lineWidth=4;c.beginPath();c.moveTo(18,30);c.lineTo(25,30);c.moveTo(39,30);c.lineTo(46,30);c.moveTo(25,22);c.lineTo(25,38);c.moveTo(39,22);c.lineTo(39,38);c.stroke();c.strokeStyle="#ffd34d";c.beginPath();c.moveTo(28,31);c.lineTo(31,34);c.lineTo(36,27);c.stroke();
@@ -14910,7 +14919,7 @@ function s3Cam(cv){const v0=SF.view||(SF.view={...SFV0}),W=cv.width,H=cv.height,
 function sf3Tap(cx,cy,cv){if(!SFC.gl||!S3.cam||!S3.hq||!sfHmiAct)return false;const C=S3.cam,S=SF,t=Math.tan(C.fov/2),nx=(cx/cv.clientWidth*2-1)*t*C.asp,ny=(1-cy/cv.clientHeight*2-C.bb)*t,d=s3V.norm([C.f[0]+C.r[0]*nx+C.u[0]*ny,C.f[1]+C.r[1]*nx+C.u[1]*ny,C.f[2]+C.r[2]*nx+C.u[2]*ny]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const q=S3.hq,eu=s3V.sub(q[1],q[0]),ev=s3V.sub(q[2],q[0]),n=s3V.cross(eu,ev),dn=dot(d,n);
  if(Math.abs(dn)>1e-6){const tt=dot(s3V.sub(q[0],S3.eye),n)/dn;if(tt>0){const hp=s3V.sub(s3V.add(S3.eye,d,tt),q[0]),uu=dot(hp,eu)/dot(eu,eu),vv=dot(hp,ev)/dot(ev,ev);
-   if(uu>=0&&uu<=1&&vv>=0&&vv<=1){const x=uu*512,y=(1-vv)*320,i=Math.floor((x-10)/123);if(sgMy(S))return sgTap(S,x,y);if(y>=56&&y<=156&&i>=0&&i<4){const k=s3HB()[i][0],LAD=S.mode==="lad";S3.press=[k,performance.now()];
+   if(uu>=0&&uu<=1&&vv>=0&&vv<=1){const x=uu*512,y=(1-vv)*320,i=Math.floor((x-10)/123);if(sgMy(S))return sgTap(S,x,y);if(s3T1(S)){const n=(y>=164?4:0)+i,b=y>=64&&y<=248&&i>=0&&i<4&&S3HB_T[n];if(b){S3.press=[b[0],performance.now()];sfHmiAct(b[0])}return true}if(y>=56&&y<=156&&i>=0&&i<4){const k=s3HB()[i][0],LAD=S.mode==="lad";S3.press=[k,performance.now()];
       if(!S.ind)sfHmiAct(k);else if(LAD)sfHmiAct({start:"m100",single:"m103",stop:"m101",reset:"m102"}[k]);else if(k==="reset"||S.auto)sfHmiAct(k)}return true}}}
  /* 조작반 버튼: 녹색 = 시작, 적색 = 정지, 버섯 = 비상정지 (가장 가까운 것) */
  const dp=SFC.dpr,LAD=S.mode==="lad",bt=[["pg",910,56,40,15],["pr",928,56,40,15],["es",950,56,46,24]].map(([k,x,y,z,r])=>{const m=s3P(x,y,z);return[k,Math.hypot(m[0]/dp-cx,m[1]/dp-cy),r]}).filter(b=>b[1]<b[2]).sort((a,b)=>a[1]-b[1])[0];
@@ -14926,7 +14935,7 @@ function sf3Draw(cv){if(S3.fail||typeof G3M==="undefined")return false;
  sfFit(cv);if(g.width!==cv.width||g.height!==cv.height){g.width=cv.width;g.height=cv.height}s3Cam(cv);
  const add=(k,M,o)=>{const c=o||{};c.k=k;c.M=M;q.push(c)},led=(x,y,z,on,col,r)=>add("led",mul(tr(x,y,z),G3M.sc(r||2.2,r||2.2,r||2.2)),{t:on?col:[.16,.17,.18],em:on?1:0,ns:1});
  const IND=!!S.ind;add("floor",null,{tx:"floor",ns:1});add("st");add("belt",null,{tx:"belt",uo:[-(((S.belt%28)+28)%28)/28,0]});add("sheet",null,{tx:"sheet",ns:1});add("panel",null,{tx:"panel",ns:1});
- const hk=[sgKey(S),S.ind,P.M[1],P.M[2],P.Y[6],P.C[0]&&P.C[0].cnt,P.C[1]&&P.C[1].cnt,P.C[2]&&P.C[2].cnt,S.shotN,S.estop,R.hit,S.alarm,S.done,S.run,S.single,S.auto,S.mode,P.M[0],P.D[20],S.cnt.M,S.cnt.N,S.mag.length,S3.press&&performance.now()-S3.press[1]<260?S3.press[0]:""].join("|");if(hk!==S3.hk){S3.hk=hk;G.tex("hmi",s3TexHMI(S))}add("hmi",null,{tx:"hmi",em:.8,ns:1});
+ const hk=[sgKey(S),S.exam,S.hmi,!S.ind&&s3T1(S)&&xi[2]+"|"+P.Y[2],S.ind,P.M[1],P.M[2],P.Y[6],P.C[0]&&P.C[0].cnt,P.C[1]&&P.C[1].cnt,P.C[2]&&P.C[2].cnt,S.shotN,S.estop,R.hit,S.alarm,S.done,S.run,S.single,S.auto,S.mode,P.M[0],P.D[20],S.cnt.M,S.cnt.N,S.mag.length,S3.press&&performance.now()-S3.press[1]<260?S3.press[0]:""].join("|");if(hk!==S3.hk){S3.hk=hk;G.tex("hmi",s3TexHMI(S))}add("hmi",null,{tx:"hmi",em:.8,ns:1});
  /* 실린더 로드·미는 판 + 리드 스위치 */
  {const L=6+90*S.sup;add("rod",s3Al([174,YB,BZ+11],[1,0,0],3.2,L+1));add("pushS",tr(174+L,YB,BZ));led(96,YB+11,BZ+16.6,xi[0],[1,.35,.2],1.8);led(152,YB+11,BZ+16.6,xi[1],[1,.35,.2],1.8)}
  /* 센서 표시등 · 포토 센서 광선 */
@@ -15097,7 +15106,7 @@ function gxToRung(ex,o,c){const ct=x=>x.c.k==="cmp"?{t:"cmp",op:x.c.op,ad:x.c.ad
 function gxConvert(silent){const G=gxG(),R=[],E=[];
   for(const[s,e]of gxBlocks(G)){const{outs,errs}=gxConvBlock(G,s,e);E.push(...errs);outs.forEach((q,i)=>R.push(gxToRung(q.ex,q.o,i?"":G.rows[s].s)))}
   if(E.length){G.cerr=E;if(!silent){G.cur={r:E[0][0],c:0};G.msg=`회로 에러 (${E[0][0]+1}행): ${E[0][1]}`}return false}
-  G.cerr=null;G.conv=R;G.rows.forEach(r=>r.d=0);if(!silent){G.msg=`변환 완료 · ${gxSteps(R)} 스텝`;gxSave()}return true}
+  G.cerr=null;G.conv=R;G.rows.forEach(r=>r.d=0);if(!silent){{const sn={},du=[];R.forEach(r=>{const o=r.out;if(o&&o.op==="OUT"&&/^[YM]/.test(o.ad)){if(sn[o.ad]&&!du.includes(o.ad))du.push(o.ad);sn[o.ad]=1}});G.msg=`변환 완료 · ${gxSteps(R)} 스텝${du.length?` · 주의: ${du.map(gxA).join(", ")} 코일을 두 번 썼어요. 아래쪽 줄만 적용돼요.`:""}`}gxSave()}return true}
 /* ---------- 니모닉 (GX 명령어 리스트) ---------- */
 function gxMn(R,raw){const gxA=raw?(a=>a):GXH.ad,L=[],nm=(c,i)=>{const P={a:["LD","AND","OR"],b:["LDI","ANI","ORI"],p:["LDP","ANDP","ORP"],f:["LDF","ANDF","ORF"]};return c.t==="cmp"?`${["LD","AND","OR"][i]}${c.op} ${gxA(c.ad)} ${gxA(c.b)}`:`${P[c.t][i]} ${gxA(c.ad)}`};
   const ser=(row)=>{const o=[];row.forEach((c,ci)=>{if(c.t==="g"){const b=par(c.rows);o.push(...b);if(ci)o.push("ANB")}else o.push(nm(c,ci?1:0))});return o};
@@ -15107,7 +15116,7 @@ function gxMn(R,raw){const gxA=raw?(a=>a):GXH.ad,L=[],nm=(c,i)=>{const P={a:["LD
 const gxSteps=R=>gxMn(R).length-1;
 function gxOutTx(o,raw){const gxA=raw?(a=>a):GXH.ad,a=gxA(o.ad);return o.op==="OUT"&&/^[TC]/.test(o.ad)?`OUT ${a} K${o.k||0}`:o.op==="MOV"?`MOV ${gxA(o.src||"K0")} ${a}`:o.op==="BRST"?`ZRST ${a} ${a[0]}${+a.slice(1)+(o.k||1)-1}`:o.op==="SUB"?`SUB ${gxA(o.src)} K${o.k} ${a}`:o.op==="INC"||o.op==="DEC"?`${o.op}${o.p?"P":""} ${a}`:o.op==="ADD"?`ADD ${gxA(o.src)} ${gxA(o.src2)} ${a}`:`${o.op} ${a}`}
 /* ---------- 명령어 한 줄 해석 (회로 입력 창) ---------- */
-function gxParse(t){const p=gxParse0(t);if(GXH.lim&&!p.err){if(p.ct&&(p.ct.k==="cmp"))return{err:"이 연습 PLC에서는 비교 명령을 안 써요. a·b접점과 OUT·SET·RST·타이머·카운터로 짜요."};if(p.o&&!["OUT","SET","RST"].includes(p.o.op))return{err:"이 연습 PLC에서는 OUT·SET·RST(타이머·카운터 포함)만 써요."};if(p.ct&&/^[D]/.test(p.ct.ad))return{err:"D는 접점으로 못 써요."}}return p}
+function gxParse(t){t=String(t||"").trim();if(t[0]!==";")t=gxKo(t);const p=gxParse0(t);if(GXH.lim&&!p.err){if(p.ct&&(p.ct.k==="cmp"))return{err:"이 연습 PLC에서는 비교 명령을 안 써요. a·b접점과 OUT·SET·RST·타이머·카운터로 짜요."};if(p.o&&!["OUT","SET","RST"].includes(p.o.op))return{err:"이 연습 PLC에서는 OUT·SET·RST(타이머·카운터 포함)만 써요."};if(p.ct&&/^[D]/.test(p.ct.ad))return{err:"D는 접점으로 못 써요."}}return p}
 function gxParse0(t){t=String(t||"").toUpperCase().replace(/\s+/g," ").trim();if(!t)return{err:"명령어를 입력해요."};let m;
   if(t[0]===";")return{st:t.slice(1).trim()};
   if(m=/^(LD|AND|OR)(=|<>|>=|<=|>|<) (\S+) (\S+)$/.exec(t)){const a=gxIn(m[3])||(/^K\d+$/.test(m[3])?m[3]:null),b=gxIn(m[4])||(/^K\d+$/.test(m[4])?m[4]:null);if(!a||!b)return{err:"비교할 디바이스나 K값이 잘못됐어요. 예: LD= D0 K5"};return{ct:{k:"cmp",op:m[2],ad:a,b},or:m[1]==="OR"}}
@@ -15125,29 +15134,76 @@ function gxParse0(t){t=String(t||"").toUpperCase().replace(/\s+/g," ").trim();if
 /* ---------- 편집 동작 ---------- */
 function gxDirty(r){const G=gxG();for(const[s,e]of gxBlocks(G))if(r>=s&&r<=e){for(let i=s;i<=e;i++)G.rows[i].d=1;return}if(G.rows[r])G.rows[r].d=1}
 function gxEdit(fn){const G=gxG();if(G.mon){G.msg="모니터 중에는 편집할 수 없어요. F2(쓰기 모드)로 바꿔요.";gxDraw();return}if(GXH.ro()){G.msg="샘플 프로그램은 볼 수만 있어요. 위에서 '내 래더'를 골라요.";gxDraw();return}
-  const r0=G.cur.r;fn(G);gxDirty(r0);gxDirty(G.cur.r);gxPad(G);G.cerr=null;gxSave();gxDraw()}
+  const r0=G.cur.r,b4=gxShot(G);fn(G);gxDirty(r0);gxDirty(G.cur.r);gxPad(G);G.cerr=null;if(gxShot(G)!==b4){(G.un=G.un||[]).push(b4);if(G.un.length>80)G.un.shift();G.rd=[]}gxSave();gxDraw()}
+const gxShot=G=>JSON.stringify(G.rows.map(r=>({c:r.c,v:r.v,o:r.o,s:r.s})));
+function gxUndo(d){const G=gxG();if(G.mon||GXH.ro())return gxEdit(()=>{});const a=(d?G.rd:G.un)||[];if(!a.length){G.msg=d?"다시 할 게 없어요.":"되돌릴 게 없어요.";gxDraw();return}(d?(G.un=G.un||[]):(G.rd=G.rd||[])).push(gxShot(G));const N=JSON.parse(a.pop()),old=G.rows;G.rows=N.map(r=>({...gxRow(),...r}));gxPad(G);
+  G.rows.forEach((r,i)=>{const o=old[i],k=x=>x?JSON.stringify([x.c,x.v,x.o,x.s]):"";if(o&&k(o)===k(r)){if(o.d)r.d=1}else gxDirty(i)});G.cur.r=Math.min(G.cur.r,G.rows.length-1);G.cerr=null;G.msg=d?"다시 했어요.":"되돌렸어요.";gxSave();gxDraw()}
+const gxBlkAt=(G,r)=>gxBlocks(G).find(([a,b])=>r>=a&&r<=b);let gxClip=null;
+function gxCopy(cut){const G=gxG(),B=gxBlkAt(G,G.cur.r);if(!B){G.msg="회로가 있는 줄에 커서를 놓고 복사해요.";gxDraw();return}gxClip=JSON.stringify(G.rows.slice(B[0],B[1]+1).map(r=>({c:r.c,v:r.v,o:r.o,s:r.s})));if(cut)return gxEdit(G=>{G.rows.splice(B[0],B[1]-B[0]+1);if(!G.rows.length)G.rows.push(gxRow());G.cur={r:Math.min(B[0],G.rows.length-1),c:0};G.msg="회로를 잘라냈어요."});G.msg=`회로 ${B[1]-B[0]+1}줄을 복사했어요. 넣을 줄에 커서를 놓고 붙여넣기를 눌러요.`;gxDraw()}
+function gxPaste(){if(!gxClip){const G=gxG();G.msg="먼저 회로 복사를 눌러요.";gxDraw();return}gxEdit(G=>{const N=JSON.parse(gxClip).map(r=>({...gxRow(),...r,d:1})),B=gxBlkAt(G,G.cur.r),at=B?B[1]+1:G.cur.r;G.rows.splice(at,0,...N);G.cur={r:at,c:0};G.msg="붙여넣었어요. 번호가 같으면 안 되는 코일은 꼭 바꿔요."})}
+/* 칸 끼워 넣기 / 빼기: 그 회로(이어진 줄들)를 한 칸씩 밀어서 모양을 지킴 */
+function gxShiftR(G,r,c){const B=gxBlkAt(G,r);if(!B)return"회로가 있는 줄에 커서를 놓아요.";if(c>=GXW)return"접점 칸에 커서를 놓아요.";const R=G.rows.slice(B[0],B[1]+1);if(R.some(x=>x.c[GXW-1]&&x.c[GXW-1].k!=="h")||R.some(x=>x.v[GXW-1]&&x.v[GXW]))return"오른쪽 끝까지 접점이 차서 더 못 밀어요.";
+  for(const x of R){const th=x.c[c]!=null;x.c.splice(c,0,th?{k:"h"}:null);x.c.length=GXW;const v=x.v.slice();for(let j=GXW;j>c+1;j--)x.v[j]=v[j-1];x.v[c+1]=0}return""}
+function gxColIns(){gxEdit(G=>{G.msg=gxShiftR(G,G.cur.r,G.cur.c)||"칸을 하나 넣었어요. 여기에 접점을 넣어요."})}
+function gxColDel(){gxEdit(G=>{const{r,c}=G.cur,B=gxBlkAt(G,r);if(!B||c>=GXW){G.msg="뺄 접점 칸에 커서를 놓아요.";return}const R=G.rows.slice(B[0],B[1]+1);if(R.some((x,i)=>B[0]+i!==r&&x.c[c]&&x.c[c].k!=="h")){G.msg="같은 세로줄의 다른 줄에 접점이 있어서 칸을 못 빼요. 그 접점부터 지워요.";return}
+  for(const x of R){x.c.splice(c,1);x.c.push(x.o&&x.c[GXW-2]!=null?{k:"h"}:null);const v=x.v.slice();x.v[c]=v[c]||v[c+1]?1:0;for(let j=c+1;j<GXW;j++)x.v[j]=v[j+1];x.v[GXW]=0}G.msg="칸을 뺐어요."})}
+/* 한글 자판으로 쳐도 알아듣기 (ㅣㅇ ㅌ0 → LD X0) */
+const gxKo=t=>{const C="r R s e E f a q Q t T d w W c z x v g".split(" "),V="k o i O j p u P h hk ho hl y n nj np nl b m ml l".split(" "),T=" r R rt s sw sg e f fr fa fq ft fx fv fg a q qt t T d w c z x v g".split(" "),J="r R rt s sw sg e E f fr fa fq ft fx fv fg a q Q qt t T d w W c z x v g".split(" ");
+  return String(t||"").replace(/[ㄱ-ㅎㅏ-ㅣ가-힣]/g,h=>{const n=h.charCodeAt(0);if(n>=0xAC00){const k=n-0xAC00;return C[Math.floor(k/588)]+V[Math.floor(k%588/28)]+(T[k%28]||"")}return n>=0x314F?V[n-0x314F]:J[n-0x3131]}).toUpperCase()};
 function gxPutCt(ct,or){gxEdit(G=>{let{r,c}=G.cur;if(c>=GXW)c=GXW-1;if(or&&r===0){G.msg="첫 줄에는 OR(병렬)을 넣을 수 없어요.";return}
-  while(G.rows.length<=r+1)G.rows.push(gxRow());G.rows[r].c[c]=ct;if(or){G.rows[r-1].v[c]=1;G.rows[r-1].v[c+1]=1}G.cur={r,c:Math.min(GXW,c+1)};G.msg=""})}
+  while(G.rows.length<=r+1)G.rows.push(gxRow());if(G.ins&&!or&&G.rows[r].c[c]&&G.rows[r].c[c].k!=="h"){const m=gxShiftR(G,r,c);if(m){G.msg=m;return}}G.rows[r].c[c]=ct;if(or){G.rows[r-1].v[c]=1;G.rows[r-1].v[c+1]=1}G.cur={r,c:Math.min(GXW,c+1)};G.msg=""})}
 function gxPutOut(o){gxEdit(G=>{const{r}=G.cur,R=G.rows[r];let st=R.c.reduce((a,x,i)=>x?i+1:a,0);if(!R.c.some(Boolean)&&r>0){const vb=G.rows[r-1].v.reduce((a,x,i)=>x?i:a,-1);st=vb>=0?vb:0}
   for(let j=st;j<GXW;j++)if(!R.c[j])R.c[j]={k:"h"};R.o=o;while(G.rows.length<=r+1)G.rows.push(gxRow());G.cur={r:r+1,c:0};G.msg=""})}
-function gxKeyOp(k){const G=gxG();const{r,c}=G.cur;
-  if(k==="F9")return gxEdit(G=>{const cc=Math.min(c,GXW-1);G.rows[r].c[cc]={k:"h"};G.cur.c=Math.min(GXW,cc+1)});
-  if(k==="sF9")return gxEdit(G=>{while(G.rows.length<=r+1)G.rows.push(gxRow());const b=Math.min(c,GXW);G.rows[r].v[b]=G.rows[r].v[b]?0:1});
-  if(k==="cF9"||k==="Del")return gxEdit(G=>{if(c>=GXW)G.rows[r].o=null;else G.rows[r].c[c]=null});
-  if(k==="cF10")return gxEdit(G=>{G.rows[r].v[Math.min(c,GXW)]=0});
-  if(k==="rowIns")return gxEdit(G=>{G.rows.splice(r,0,gxRow())});
-  if(k==="rowDel")return gxEdit(G=>{if(G.rows.length>1)G.rows.splice(r,1);G.cur.r=Math.min(G.cur.r,G.rows.length-1)});
-  const pre={F5:"LD ",sF5:"OR ",F6:"LDI ",sF6:"ORI ",aF7:"LDP ",F7:"OUT ",F8:""}[k];if(pre!=null)gxInput(pre)}
+function gxKeyOp(k){const G=gxG();
+  if(["F9","sF9","cF9","cF10"].includes(k)){if(G.mon||GXH.ro())return gxEdit(()=>{});G.dlg={t:"ln",k,v:"",err:""};gxDraw();return}
+  if(k==="Del")return gxEdit(G=>{const{r,c}=G.cur;if(c>=GXW)G.rows[r].o=null;else G.rows[r].c[c]=null});
+  if(k==="rowIns")return gxEdit(G=>{G.rows.splice(G.cur.r,0,gxRow())});
+  if(k==="rowDel")return gxEdit(G=>{if(G.rows.length>1)G.rows.splice(G.cur.r,1);G.cur.r=Math.min(G.cur.r,G.rows.length-1)});
+  const sy={F5:"a",sF5:"sa",F6:"b",sF6:"sb",sF7:"p",sF8:"f",aF7:"sp",aF8:"sf",F7:"o",F8:"i"}[k];if(sy)gxInput("",sy)}
+/* 선 긋기·지우기: 실제 GX처럼 몇 칸인지 묻고(비우면 1칸) 그만큼 */
+function gxLine(k,n){n=Math.max(1,Math.min(99,n||1));gxEdit(G=>{const{r,c}=G.cur,T=[r];
+  if(k==="F9"){let cc=Math.min(c,GXW-1);for(let i=0;i<n&&cc<GXW;i++,cc++)if(!G.rows[r].c[cc])G.rows[r].c[cc]={k:"h"};G.cur.c=Math.min(GXW,cc)}
+  else if(k==="sF9"){const b=Math.min(c,GXW);while(G.rows.length<=r+n)G.rows.push(gxRow());for(let i=0;i<n;i++){G.rows[r+i].v[b]=1;T.push(r+i+1)}}
+  else if(k==="cF9"){let cc=c,hit=0,ct=0;for(let i=0;i<n&&cc<GXW;i++,cc++){const x=G.rows[r].c[cc];if(x&&x.k==="h"){G.rows[r].c[cc]=null;hit++}else if(x)ct++}if(!hit&&(ct||c>=GXW))G.msg="cF9는 가로선만 지워요. 접점·코일은 삭제(Delete)로 지워요."}
+  else if(k==="cF10"){const b=Math.min(c,GXW);for(let i=0;i<n&&r+i<G.rows.length;i++){G.rows[r+i].v[b]=0;T.push(r+i+1)}}
+  T.forEach(x=>{if(G.rows[x])gxDirty(x)})})}
+/* Ctrl+방향키: 지나간 자리에 선 긋기 */
+function gxDrawLine(d){gxEdit(G=>{const{r,c}=G.cur;
+  if(d[1]===1){if(c<GXW){if(!G.rows[r].c[c])G.rows[r].c[c]={k:"h"};G.cur.c=c+1}}
+  else if(d[1]===-1){if(c>0){G.cur.c=c-1;if(c-1<GXW&&!G.rows[r].c[c-1])G.rows[r].c[c-1]={k:"h"}}}
+  else if(d[0]===1){while(G.rows.length<=r+1)G.rows.push(gxRow());G.rows[r].v[Math.min(c,GXW)]=1;G.cur.r=r+1}
+  else if(r>0){G.rows[r-1].v[Math.min(c,GXW)]=1;G.cur.r=r-1}})}
+function gxFind(v){const G=gxG(),t=gxKo(String(v||"")).trim(),ad=gxIn(t);if(!ad){G.dlg={t:"find",v,err:"찾을 디바이스를 쳐요. 예: X0 · M100 · Y10"};gxDraw();return}
+  const N=G.rows.length,W=GXW+1,st=G.cur.r*W+G.cur.c,has=(r,c)=>{const R=G.rows[r];if(c>=GXW)return R.o&&(R.o.ad===ad||R.o.src===ad||R.o.src2===ad);const x=R.c[c];return x&&(x.ad===ad||x.b===ad)};
+  for(let i=1;i<=N*W;i++){const p=(st+i)%(N*W),r=Math.floor(p/W),c=p%W;if(has(r,c)){G.dlg=null;G.cur={r,c};G.msg=`${gxA(ad)} 찾음 · ${r+1}행 ${c>=GXW?"코일":c+1+"열"}. Ctrl+F로 다음 것을 찾아요.`;G.fd=gxA(ad);gxDraw();const s=document.getElementById("gxsheet");if(s)s.focus({preventScroll:true});return}}
+  G.dlg={t:"find",v,err:`${gxA(ad)}는 이 프로그램에 없어요.`};gxDraw()}
+/* 모니터 중 현재값 변경(강제 ON → OFF → 해제) */
+function gxForce(r,c,quiet){const G=gxG(),F=GXH.frcO(),say=m=>{if(!quiet)G.msg=m;gxDraw()};
+  if(!G.mon)return say("현재값 변경은 모니터 모드(F3)에서 해요.");if(GXH.ro()||!F)return gxDraw();if(!GXH.isRun())return say("PLC가 STOP이에요. 리모트 RUN부터 해요.");
+  const R=G.rows[r],x=c>=GXW?R.o&&{ad:R.o.ad}:R.c[c];if(!(x&&x.ad&&/^[XYM]/.test(x.ad)))return say("X·Y·M 접점이나 코일에 커서를 놓아요.");
+  F.frc=F.frc||{};const k=x.ad,v=F.frc[k];if(v===undefined)F.frc[k]=1;else if(v===1)F.frc[k]=0;else delete F.frc[k];if(!Object.keys(F.frc).length)F.frc=null;gxDraw()}
 function gxMove(dr,dc){const G=gxG();G.cur={r:Math.max(0,Math.min(G.rows.length-1,G.cur.r+dr)),c:Math.max(0,Math.min(GXW,G.cur.c+dc))};gxDraw()}
 /* 회로 입력 창 */
-function gxInput(pre){const G=gxG();if(G.mon){G.msg="모니터 중에는 편집할 수 없어요. F2(쓰기 모드)로 바꿔요.";gxDraw();return}if(GXH.ro()){G.msg="샘플 프로그램은 볼 수만 있어요. 위에서 '내 래더'를 골라요.";gxDraw();return}
-  const{r,c}=G.cur,R=G.rows[r];let cur=pre;if(pre==null){if(c>=GXW&&R.o)cur=gxOutTx(R.o);else{const x=R.c[c];cur=x&&x.k!=="h"?(x.k==="cmp"?`LD${x.op} ${gxA(x.ad)} ${gxA(x.b)}`:`${{a:"LD",b:"LDI",p:"LDP",f:"LDF"}[x.k]} ${gxA(x.ad)}`):""}}
-  G.dlg={t:"in",v:cur,err:""};gxDraw()}
-function gxInputOk(v){const G=gxG(),p=gxParse(v);if(p.err){G.dlg={t:"in",v,err:p.err};gxDraw();return}
+const GXSY={a:["LD","─┤ ├─  F5"],sa:["OR","└┤ ├┘  sF5"],b:["LDI","─┤/├─  F6"],sb:["ORI","└┤/├┘  sF6"],p:["LDP","─┤↑├─  sF7"],f:["LDF","─┤↓├─  sF8"],sp:["ORP","└┤↑├┘  aF7"],sf:["ORF","└┤↓├┘  aF8"],o:["OUT","─(  )─  F7"],i:["","─[  ]─  F8"]};
+function gxInput(pre,sym){const G=gxG();if(G.mon){G.msg="모니터 중에는 편집할 수 없어요. F2(쓰기 모드)로 바꿔요.";gxDraw();return}if(GXH.ro()){G.msg="샘플 프로그램은 볼 수만 있어요. 위에서 '내 래더'를 골라요.";gxDraw();return}
+  const{r,c}=G.cur,R=G.rows[r];let cur=pre||"";sym=sym||"";
+  if(pre==null){if(c>=GXW&&R.o){const t=gxOutTx(R.o);if(R.o.op==="OUT"){sym="o";cur=t.replace(/^OUT /,"")}else{sym="i";cur=t}}else{const x=R.c[c];if(x&&x.k!=="h"){if(x.k==="cmp")cur=`LD${x.op} ${gxA(x.ad)} ${gxA(x.b)}`;else{sym=x.k;cur=gxA(x.ad)}}}}
+  G.dlg={t:"in",v:cur,sym,err:""};gxDraw()}
+function gxInputOk(v,sym){const G=gxG();sym=sym||"";const pf=GXSY[sym]?GXSY[sym][0]:"",tv=String(v||"").trim();let p;
+  if(sym&&!tv)p={err:sym==="i"?"명령어를 쳐요. 예: SET M10":"디바이스를 쳐요. 예: "+(sym==="o"?gxA("Y0"):gxA("X0"))};
+  else if(pf&&tv[0]!==";"){p=gxParse(pf+" "+tv);if(p.err){const q=gxParse(tv);if(!q.err)p=q}}else p=gxParse(tv);
+  if(p.err){G.dlg={t:"in",v,sym,err:p.err};gxDraw();return}
   G.dlg=null;if(p.st!=null)return gxEdit(G=>{let r=G.cur.r;for(const[s,e]of gxBlocks(G))if(r>=s&&r<=e)r=s;G.rows[r].s=p.st});if(p.o)return gxPutOut(p.o);gxPutCt(p.ct,p.or)}
+function gxDlgOk(){const G=gxG(),d=G.dlg;if(!d)return;const i=document.getElementById("gxin"),sy=document.getElementById("gxsym"),v=i?i.value:"";
+  if(d.t==="in")return gxInputOk(v,sy?sy.value:d.sym);
+  if(d.t==="ln"){const n=v.trim()===""?1:parseInt(v,10);if(!(n>=1)){d.err="1 이상의 숫자를 쳐요. 비워 두면 1칸이에요.";d.v=v;gxDraw();return}G.dlg=null;return gxLine(d.k,n)}
+  if(d.t==="find")return gxFind(v)}
 /* ---------- PLC 쓰기 · RUN/STOP · 모니터 ---------- */
-function gxWrite(){const G=gxG(),H=GXH;if(G.rows.some(r=>r.d)||!G.conv){G.dlg={t:"msg",h:"PLC 쓰기",b:"변환되지 않은 회로가 있어요. 먼저 <b>F4 변환</b>을 해요."};gxDraw();return}
-  G.dlg={t:"wr",p:0,run:H.isRun()};gxDraw();let p=0;const tm=setInterval(()=>{p+=.12;if(GXH!==H||gxG()!==G){clearInterval(tm);return}G.dlg.p=Math.min(1,p);
+function gxWrite(){const G=gxG();if(G.rows.some(r=>r.d)||!G.conv){G.dlg={t:"msg",h:"PLC 쓰기",b:"변환되지 않은 회로가 있어요. 먼저 <b>F4 변환</b>을 해요."};gxDraw();return}
+  G.dlg={t:"wr0",sel:false,err:""};gxDraw()}
+function gxWrite1(){const G=gxG();if(!G.dlg||G.dlg.t!=="wr0")return;if(!G.dlg.sel){G.dlg.err="쓸 데이터를 골라요. '파라미터+프로그램'을 누르면 한 번에 골라져요.";gxDraw();return}if(GXH.isRun()){G.dlg={t:"wrq"};gxDraw();return}gxWrite2()}
+function gxWrite2(){const G=gxG(),H=GXH;
+  G.dlg={t:"wr",p:0,run:H.isRun()};gxDraw();let p=0;const tm=setInterval(()=>{p+=.12;if(GXH!==H||gxG()!==G||!G.dlg||G.dlg.t!=="wr"){clearInterval(tm);return}G.dlg.p=Math.min(1,p);
     if(p>=1){clearInterval(tm);H.write(G.conv);G.dlg={t:"done"}}gxDraw()},90)}
 function gxRun(on){const G=gxG();if(on&&!(GXH.lad()||[]).some(r=>r.out&&r.out.ad)){G.dlg={t:"msg",h:"원격 RUN",b:"PLC에 프로그램이 없어요. <b>PLC 쓰기</b>부터 해요."};gxDraw();return}
   const f=GXH.frcO();if(f)f.frc=null;GXH.run(on);gxDraw()}
@@ -15158,7 +15214,7 @@ function gxCss(){if(document.getElementById("gxcss"))return;const st=document.cr
 .gxtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#e6e9ee;border-bottom:1px solid #b8bec7}
 .gxtop .chip{font-size:12px;padding:4px 10px}.gxtop b{font-size:12px}
 .gxtb{display:flex;gap:2px;overflow-x:auto;padding:4px 6px;background:#f5f6f8;border-bottom:1px solid #c5cad1;flex:none}
-.gxtb button{flex:none;min-width:44px;border:1px solid transparent;background:none;border-radius:3px;padding:2px 4px;font:600 10px system-ui;color:#223;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.gxtb button{flex:none;min-width:44px;border:1px solid transparent;background:none;border-radius:3px;padding:2px 4px;font:600 11.5px system-ui;color:#223;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 .gxtb button:hover,.gxtb button:focus-visible{border-color:#7da2ce;background:#dde8f6}.gxtb button svg{width:28px;height:16px}.gxtb .sep{width:1px;background:#c5cad1;margin:2px 3px;flex:none}
 .gxtb button.on{border-color:#3d7bd4;background:#cfe0f7}
 .gxmid{display:flex;flex:1;min-height:0}
@@ -15181,45 +15237,60 @@ function gxCss(){if(document.getElementById("gxcss"))return;const st=document.cr
 .gxdlg .er{color:#b42318;font-size:12px}.gxbar{height:14px;border:1px solid #7a8594;background:#fff}.gxbar i{display:block;height:100%;background:#3e9a5a}
 .gxpg{padding:10px;font-size:13px;overflow:auto;flex:1;background:#fff}.gxpg table{border-collapse:collapse;width:100%}.gxpg td,.gxpg th{border:1px solid #c5cad1;padding:3px 6px;text-align:left}.gxpg td:first-child{font-family:ui-monospace,monospace;font-weight:700;width:60px;background:#eef1f5}
 .gxpg input{width:100%;border:none;font:inherit;background:transparent;color:#111}.gxpg input:focus{outline:2px solid #3d7bd4}
-#plad .gxbox{height:auto;border:1px solid #b8bec7;border-radius:6px;overflow:hidden}#plad .gxsheet{max-height:62vh;min-height:200px}#plad .gxpg{max-height:62vh}`;document.head.appendChild(st)}
+.gxmenu{display:flex;flex-wrap:wrap;background:#f5f6f8;border-bottom:1px solid #c5cad1;flex:none;position:relative;z-index:6}
+.gxmn{position:relative}.gxmn>button{border:none;background:none;font:12px system-ui,sans-serif;padding:5px 8px;color:#111;cursor:pointer}.gxmn.on>button,.gxmn>button:hover{background:#cfe0f7}
+.gxdd{position:absolute;top:100%;left:0;background:#fff;border:1px solid #7a8594;box-shadow:0 4px 14px rgba(0,0,0,.25);min-width:200px;padding:2px 0;z-index:7}.gxdd.r{left:auto;right:0}
+.gxdd button{display:flex;justify-content:space-between;gap:16px;width:100%;border:none;background:none;padding:7px 10px;font:12.5px system-ui,sans-serif;color:#111;text-align:left;cursor:pointer}.gxdd button:hover,.gxdd button:focus-visible{background:#cfe0f7}.gxdd kbd{font:11px system-ui,sans-serif;color:#556}
+.gxinr{display:flex;gap:6px}.gxinr select{flex:none;width:112px;font:13px system-ui,sans-serif;border:1px solid #7a8594;background:#fff;color:#111}.gxinr input{min-width:0}
+.gxwl{border:1px solid #c5cad1;background:#fff}.gxwl div{padding:5px 8px;border-bottom:1px solid #eef1f5}
+#plad .gxbox{height:auto;border:1px solid #b8bec7;border-radius:6px}#plad .gxsheet{max-height:62vh;min-height:200px}#plad .gxpg{max-height:62vh}`;document.head.appendChild(st)}
 const GXI={a:'<path d="M0 8H10M18 8H28M10 2V14M18 2V14" stroke="#222" fill="none" stroke-width="1.6"/>',b:'<path d="M0 8H10M18 8H28M10 2V14M18 2V14M8 14L20 2" stroke="#222" fill="none" stroke-width="1.6"/>',p:'<path d="M0 8H10M18 8H28M10 2V14M18 2V14M14 13V4M11 7L14 3L17 7" stroke="#222" fill="none" stroke-width="1.6"/>',
   o:'<path d="M0 8H8M20 8H28M10 2Q6 8 10 14M18 2Q22 8 18 14" stroke="#222" fill="none" stroke-width="1.6"/>',f:'<path d="M0 8H6M22 8H28M7 2H5V14H7M21 2H23V14H21" stroke="#222" fill="none" stroke-width="1.6"/>',h:'<path d="M0 8H28" stroke="#222" stroke-width="1.6"/>',v:'<path d="M14 0V16" stroke="#222" stroke-width="1.6"/>',
   dh:'<path d="M0 8H28M9 3L19 13M19 3L9 13" stroke="#222" stroke-width="1.4"/>',dv:'<path d="M14 0V16M9 3L19 13M19 3L9 13" stroke="#222" stroke-width="1.4"/>'};
+GXI.sa=GXI.a+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.sb=GXI.b+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.pd='<path d="M0 8H10M18 8H28M10 2V14M18 2V14M14 3V12M11 9L14 13L17 9" stroke="#222" fill="none" stroke-width="1.6"/>';GXI.sp=GXI.p+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.spd=GXI.pd+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';
+const GXM=[["프로젝트",[["저장","Ctrl+S","save"]]],["편집",[["실행 취소","Ctrl+Z","undo"],["다시 실행","Ctrl+Y","redo"],["잘라내기","Ctrl+X","cx"],["복사","Ctrl+C","cp"],["붙여넣기","Ctrl+V","pa"],["삭제","Delete","Del"],["행 삽입","Shift+Ins","rowIns"],["행 삭제","Shift+Del","rowDel"],["열 삽입","Ctrl+Ins","cIns"],["열 삭제","Ctrl+Del","cDel"],["덮어쓰기 ↔ 삽입","Insert","ins"],["쓰기 모드","F2","F2"]]],["찾기/치환",[["디바이스 검색","Ctrl+F","find"]]],["변환/컴파일",[["변환","F4","F4"]]],["표시",[["코멘트 표시","Ctrl+F5","cmt"],["명령어 리스트","","mn"]]],["온라인",[["PLC 쓰기","","wr"],["모니터 모드","F3","F3"],["리모트 RUN","","run1"],["리모트 STOP","","run0"]]],["디버그",[["현재값 변경","Shift+Enter","frc"]]]];
+function gxMenu(){const G=gxG();return`<div class="gxmenu" role="menubar" aria-label="메뉴">${GXM.map(([n,it],i)=>`<div class="gxmn${G.menu===n?" on":""}"><button data-gm="${n}" aria-haspopup="true" aria-expanded="${G.menu===n}">${n}</button>${G.menu===n?`<div class="gxdd${i>3?" r":""}" role="menu">${it.map(([l,k,a])=>`<button role="menuitem" data-gk="${a}"><span>${l}</span><kbd>${k}</kbd></button>`).join("")}</div>`:""}</div>`).join("")}</div>`}
 function gxTbar(){const G=gxG(),b=(k,ic,l,t)=>`<button data-gk="${k}" title="${t}">${ic?`<svg viewBox="0 0 28 16">${GXI[ic]}</svg>`:""}<span>${l}</span></button>`;
-  return`<div class="gxtb" role="toolbar" aria-label="래더 입력 도구">${b("F5","a","F5","a접점 (LD)")}${b("sF5","a","sF5","병렬 a접점 (OR)")}${b("F6","b","F6","b접점 (LDI)")}${b("sF6","b","sF6","병렬 b접점 (ORI)")}${b("aF7","p","aF7","상승 펄스 (LDP)")}${b("F7","o","F7","코일 (OUT)")}${b("F8","f","F8","응용 명령 (SET·RST·MOV…)")}<span class="sep"></span>
-   ${b("F9","h","F9","가로선")}${b("sF9","v","sF9","세로선 (커서 왼쪽, 아래로)")}${b("cF9","dh","cF9","가로선·접점 삭제")}${b("cF10","dv","cF10","세로선 삭제")}${b("rowIns","","행 삽입","행 삽입 (Shift+Ins)")}${b("rowDel","","행 삭제","행 삭제 (Shift+Del)")}<span class="sep"></span>
-   ${b("F4","","F4 변환","변환")}${b("wr","","PLC 쓰기","PLC 쓰기")}${G.mon?b("F2","","F2 쓰기모드","쓰기 모드로"):b("F3","","F3 모니터","모니터 시작")}${b("cmt","",(G.cmtOff?"코멘트 켜기":"코멘트 끄기"),"디바이스 코멘트 표시 (Ctrl+F5)")}${b("mn","","니모닉","명령어 리스트")}</div>`}
+  return`<div class="gxtb" role="toolbar" aria-label="래더 입력 도구">${b("F4","","F4 변환","변환 (F4)")}${b("wr","","PLC 쓰기","온라인 → PLC 쓰기")}${G.mon?b("F2","","F2 쓰기모드","쓰기 모드로 (F2)"):b("F3","","F3 모니터","모니터 모드 (F3)")}<span class="sep"></span>
+   ${b("F5","a","F5","a접점")}${b("sF5","sa","sF5","병렬 a접점")}${b("F6","b","F6","b접점")}${b("sF6","sb","sF6","병렬 b접점")}${b("F7","o","F7","코일")}${b("F8","f","F8","응용 명령 (SET·RST·MOV…)")}${b("F9","h","F9","가로선 입력")}${b("sF9","v","sF9","세로선 입력 (커서 왼쪽, 아래로)")}${b("cF9","dh","cF9","가로선 삭제")}${b("cF10","dv","cF10","세로선 삭제")}${b("sF7","p","sF7","상승 펄스")}${b("sF8","pd","sF8","하강 펄스")}${b("aF7","sp","aF7","병렬 상승 펄스")}${b("aF8","spd","aF8","병렬 하강 펄스")}<span class="sep"></span>
+   ${b("Del","","삭제","커서 칸 지우기 (Delete)")}${b("rowIns","","행 삽입","행 삽입 (Shift+Ins)")}${b("rowDel","","행 삭제","행 삭제 (Shift+Del)")}${b("cIns","","열 삽입","커서 자리에 칸을 하나 넣고 뒤를 밀기 (Ctrl+Ins)")}${b("cDel","","열 삭제","커서 칸을 빼고 뒤를 당기기 (Ctrl+Del)")}<span class="sep"></span>${b("undo","","되돌리기","실행 취소 (Ctrl+Z)")}${b("redo","","다시 하기","다시 실행 (Ctrl+Y)")}${b("cp","","회로 복사","커서가 있는 회로 복사 (Ctrl+C)")}${b("pa","","붙여넣기","복사한 회로를 아래에 넣기 (Ctrl+V)")}${b("cmt","",(G.cmtOff?"코멘트 켜기":"코멘트 끄기"),"디바이스 코멘트 표시 (Ctrl+F5)")}${b("mn","","니모닉","명령어 리스트")}</div>`}
+/* 코멘트를 칸 폭에 맞춰 n줄까지 (한글 1, 영문·숫자 0.58 폭) */
+function gxWrap(t,u,n){const L=[];let cur="",w=0,tr=false;for(const ch of String(t||"")){const cw=/[ -~]/.test(ch)?.58:1;if(w+cw>u&&cur){L.push(cur);cur="";w=0;if(L.length===n){tr=true;break}}cur+=ch;w+=cw}if(!tr&&cur)L.push(cur);if(tr)L[n-1]=L[n-1].slice(0,-1)+"…";return L}
 function gxSheet(){const G=gxG(),lad=!GXH.ro(),P=GXH.st(),cm=!G.cmtOff;
-  const rows=lad?G.rows:gxFromLad(GXH.sample());const CW=54,CO=116,X0=44,RH=cm?66:50,W=X0+GXW*CW+CO+8,H=rows.length*RH+RH+10;let g="";
-  const yc=r=>r*RH+(cm?32:30),xc=c=>X0+c*CW,tx=(s,x,y,o)=>`<text x="${x}" y="${y}" ${o&&/text-anchor/.test(o)?o:'text-anchor="start" '+(o||"")}>${esc(s)}</text>`;
+  const rows=lad?G.rows:gxFromLad(GXH.sample());const CW=54,CO=116,X0=44,RB=cm?64:42,SH=17,W=X0+GXW*CW+CO+8;let g="";
+  const top=[];{let yy=0;rows.forEach((R,r)=>{top[r]=yy;yy+=RB+(R.s?SH:0)});top[rows.length]=yy}const H=top[rows.length]+RB+6;
+  const so=r=>rows[r]&&rows[r].s?SH:0,yc=r=>top[r]+so(r)+25,xc=c=>X0+c*CW,tx=(s,x,y,o)=>`<text x="${x}" y="${y}" ${o&&/text-anchor/.test(o)?o:'text-anchor="start" '+(o||"")}>${esc(s)}</text>`;
+  const ST='stroke="#111" stroke-width="1.5" fill="none"',BL="#4aa3ff",MONO='font-family="ui-monospace,Consolas,monospace"';
+  const br=(xa,xb,y,lit)=>(lit?`<rect x="${xa+1}" y="${y-10}" width="${xb-xa-2}" height="20" fill="${BL}"/>`:"")+`<path d="M${xa+5} ${y-10}H${xa}V${y+10}H${xa+5}M${xb-5} ${y-10}H${xb}V${y+10}H${xb-5}" ${ST}/>`;
+  const cmt=(t,x,y,u,n)=>gxWrap(t,u,n).map((l,i)=>tx(l,x,y+i*10,'text-anchor="middle" font-size="9" fill="#3d6b2c"')).join("");
   const live=G.mon||!lad,on=x=>{try{return GXH.cv(P,x.k==="cmp"?{t:"cmp",op:x.op,ad:x.ad,b:x.b}:{t:x.k==="p"||x.k==="f"?"a":x.k,ad:x.ad})}catch(e){return false}};
   let step=0;const bl=gxBlocks({rows}),stepAt={};
   {let k=0;for(const[s,e]of bl){stepAt[s]=k;const sub={rows:rows.slice(s,e+1)};for(const[a,b]of gxBlocks(sub)){const{outs}=gxConvBlock(sub,a,b);outs.forEach(q=>{k+=gxMn([gxToRung(q.ex,q.o)]).length-1})}}step=k}
-  rows.forEach((R,r)=>{const y=yc(r),top=r*RH;if(R.d)g+=`<rect x="${X0}" y="${top}" width="${GXW*CW+CO}" height="${RH}" fill="#d9d9d9"/>`;
+  rows.forEach((R,r)=>{const y=yc(r),tp=top[r];if(R.d)g+=`<rect x="${X0}" y="${tp}" width="${GXW*CW+CO}" height="${top[r+1]-tp}" fill="#d9d9d9"/>`;
     if(stepAt[r]!=null)g+=tx(String(stepAt[r]),X0-8,y+4,'text-anchor="end" font-size="11" fill="#444"');
-    if(R.s)g+=tx(R.s,X0+6,top+10,'text-anchor="start" font-size="10.5" fill="#1a7f37" font-weight="700"');
+    if(R.s)g+=tx(R.s,X0+6,tp+12,'text-anchor="start" font-size="11" fill="#1a7f37" font-weight="700" font-family="system-ui,sans-serif"');
     R.c.forEach((x,c)=>{if(!x)return;const x0=xc(c),mid=x0+CW/2;
-      if(x.k==="h"){g+=`<path d="M${x0} ${y}H${x0+CW}" stroke="#111" stroke-width="1.5"/>`;return}
-      const lit=live&&on(x);if(lit)g+=`<rect x="${mid-9}" y="${y-11}" width="18" height="22" fill="#4aa3ff"/>`;
-      if(x.k==="cmp"){g+=`<path d="M${x0} ${y}H${x0+4}M${x0+CW-4} ${y}H${x0+CW}" stroke="#111" stroke-width="1.5"/><rect x="${x0+4}" y="${y-11}" width="${CW-8}" height="22" fill="${lit?"#4aa3ff":"#fff"}" stroke="#111"/>`+tx(`${x.op} ${gxA(x.ad)} ${gxA(x.b)}`,mid,y+4,'text-anchor="middle" font-size="9.5" font-family="ui-monospace,monospace"');}
-      else{g+=`<path d="M${x0} ${y}H${mid-7}M${mid+7} ${y}H${x0+CW}M${mid-7} ${y-10}V${y+10}M${mid+7} ${y-10}V${y+10}" stroke="#111" stroke-width="1.5" fill="none"/>`;
+      if(x.k==="h"){g+=`<path d="M${x0} ${y}H${x0+CW}" ${ST}/>`;return}
+      const lit=live&&on(x);
+      if(x.k==="cmp"){g+=`<path d="M${x0} ${y}H${x0+3}M${x0+CW-3} ${y}H${x0+CW}" ${ST}/>`+br(x0+3,x0+CW-3,y,lit)+tx(`${x.op} ${gxA(x.ad)} ${gxA(x.b)}`,mid,y+4,'text-anchor="middle" font-size="9.5" '+MONO)}
+      else{if(lit)g+=`<rect x="${mid-7}" y="${y-10}" width="14" height="20" fill="${BL}"/>`;
+        g+=`<path d="M${x0} ${y}H${mid-7}M${mid+7} ${y}H${x0+CW}M${mid-7} ${y-10}V${y+10}M${mid+7} ${y-10}V${y+10}" ${ST}/>`;
         if(x.k==="b")g+=`<path d="M${mid-9} ${y+9}L${mid+9} ${y-9}" stroke="#111" stroke-width="1.4"/>`;if(x.k==="p"||x.k==="f")g+=`<path d="M${mid} ${y+7}V${y-7}M${mid-3} ${x.k==="p"?y-3:y+3}L${mid} ${x.k==="p"?y-7:y+7}L${mid+3} ${x.k==="p"?y-3:y+3}" stroke="#111" stroke-width="1.2" fill="none"/>`;
-        g+=tx(gxA(x.ad),mid,y-14,'text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" font-weight="700"');
-        if(cm){const t=gxCmt(x.ad);if(t)g+=tx(t.length>9?t.slice(0,9)+"…":t,mid,y+24,'text-anchor="middle" font-size="9" fill="#4b5563"')}}});
-    R.v.forEach((v,b)=>{if(v&&r<rows.length-1)g+=`<path d="M${xc(b)} ${y}V${yc(r+1)}" stroke="#111" stroke-width="1.5"/>`});
-    if(R.o){const o=R.o,x0=xc(GXW),isC=o.op==="OUT",lit=live&&(isC?(/^[TC]/.test(o.ad)?GXH.val(P,o.ad):!!P[o.ad[0]][+o.ad.slice(1)]):/^[YM]/.test(o.ad)&&!!P[o.ad[0]][+o.ad.slice(1)]);
-      if(isC){g+=`<path d="M${x0} ${y}H${x0+CO/2-14}M${x0+CO/2+14} ${y}H${x0+CO}" stroke="#111" stroke-width="1.5"/>`;if(lit)g+=`<rect x="${x0+CO/2-13}" y="${y-11}" width="26" height="22" fill="#4aa3ff"/>`;
-        g+=`<path d="M${x0+CO/2-10} ${y-11}Q${x0+CO/2-17} ${y} ${x0+CO/2-10} ${y+11}M${x0+CO/2+10} ${y-11}Q${x0+CO/2+17} ${y} ${x0+CO/2+10} ${y+11}" stroke="#111" stroke-width="1.5" fill="none"/>`;
-        g+=tx(gxA(o.ad)+(o.k!=null&&/^[TC]/.test(o.ad)?"  K"+o.k:""),x0+CO/2,y-14,'text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" font-weight="700"');
-        if(live&&/^[TC]/.test(o.ad)){const t=(P[o.ad[0]]||{})[+o.ad.slice(1)],v=o.ad[0]==="T"?(t?Math.floor(t.acc/100):0):(t?t.cnt:0);g+=tx(String(v),x0+CO/2,y+4,'text-anchor="middle" font-size="9.5" fill="#1554a5" font-weight="700"')}
-        if(cm){const t=gxCmt(o.ad);if(t)g+=tx(t.length>12?t.slice(0,12)+"…":t,x0+CO/2,y+24,'text-anchor="middle" font-size="9" fill="#4b5563"')}}
-      else{g+=`<path d="M${x0} ${y}H${x0+6}" stroke="#111" stroke-width="1.5"/><rect x="${x0+6}" y="${y-11}" width="${CO-12}" height="22" fill="${lit?"#4aa3ff":"#fff"}" stroke="#111" stroke-width="1.4"/>`+tx(gxOutTx(o),x0+CO/2,y+4,'text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" font-weight="700"');
-        if(cm){const t=gxCmt(o.ad);if(t)g+=tx(t.length>12?t.slice(0,12)+"…":t,x0+CO/2,y+24,'text-anchor="middle" font-size="9" fill="#4b5563"')}}}});
-  /* END */const ye=yc(rows.length);g+=tx(String(step),X0-8,ye+4,'text-anchor="end" font-size="11" fill="#444"')+`<path d="M${X0} ${ye}H${xc(GXW)+6}" stroke="#111" stroke-width="1.5"/><rect x="${xc(GXW)+6}" y="${ye-11}" width="${CO-12}" height="22" fill="#fff" stroke="#111" stroke-width="1.4"/>`+tx("END",xc(GXW)+CO/2,ye+4,'text-anchor="middle" font-size="11" font-weight="800" font-family="ui-monospace,monospace"');
-  g=`<path d="M${X0} 0V${ye+12}M${xc(GXW)+CO} 0V${ye-11}" stroke="#111" stroke-width="2"/>`+g;
-  if(lad&&!G.mon){const{r,c}=G.cur;g+=`<rect x="${xc(c)+1}" y="${r*RH+2}" width="${(c>=GXW?CO:CW)-2}" height="${RH-4}" fill="none" stroke="#1f5fd6" stroke-width="2.4"/>`}
-  for(let r=0;r<rows.length;r++)for(let c=0;c<=GXW;c++)g+=`<rect data-gc="${r},${c}" x="${xc(c)}" y="${r*RH}" width="${c>=GXW?CO:CW}" height="${RH}" fill="transparent"/>`;
-  return{svg:`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="ui-monospace,monospace">${g}</svg>`,step}}
+        g+=tx(gxA(x.ad),mid,y-14,'text-anchor="middle" font-size="11" font-weight="700" '+MONO);
+        if(cm){const t=gxCmt(x.ad);if(t)g+=cmt(t,mid,y+22,5.6,2)}}});
+    R.v.forEach((v,b)=>{if(v&&r<rows.length-1)g+=`<path d="M${xc(b)} ${y}V${yc(r+1)}" ${ST}/>`});
+    if(R.o){const o=R.o,x0=xc(GXW),cx=x0+CO/2,isC=o.op==="OUT",tc=/^[TC]/.test(o.ad),lit=live&&(isC?(tc?GXH.val(P,o.ad):!!P[o.ad[0]][+o.ad.slice(1)]):/^[YM]/.test(o.ad)&&!!P[o.ad[0]][+o.ad.slice(1)]);let cy=y+22,cn=2;
+      if(isC){const t=gxA(o.ad),hw=Math.max(15,t.length*3.5+8);g+=`<path d="M${x0} ${y}H${cx-hw-2}M${cx+hw+2} ${y}H${x0+CO}" ${ST}/>`;if(lit)g+=`<rect x="${cx-hw}" y="${y-10}" width="${hw*2}" height="20" fill="${BL}"/>`;
+        g+=`<path d="M${cx-hw+4} ${y-10}Q${cx-hw-5} ${y} ${cx-hw+4} ${y+10}M${cx+hw-4} ${y-10}Q${cx+hw+5} ${y} ${cx+hw-4} ${y+10}" ${ST}/>`+tx(t,cx,y+4,'text-anchor="middle" font-size="11" font-weight="700" '+MONO);
+        if(o.k!=null&&tc)g+=tx("K"+o.k,cx,y-14,'text-anchor="middle" font-size="11" font-weight="700" '+MONO);
+        if(live&&tc){const t2=(P[o.ad[0]]||{})[+o.ad.slice(1)],v=o.ad[0]==="T"?(t2?Math.floor(t2.acc/100):0):(t2?t2.cnt:0);g+=tx(String(v),cx,y+21,'text-anchor="middle" font-size="10" fill="#1554a5" font-weight="700" '+MONO);cy=y+32;cn=1}}
+      else g+=`<path d="M${x0} ${y}H${x0+6}M${x0+CO-6} ${y}H${x0+CO}" ${ST}/>`+br(x0+6,x0+CO-6,y,lit)+tx(gxOutTx(o).replace(/ /g,"  "),cx,y+4,'text-anchor="middle" font-size="10.5" font-weight="700" '+MONO);
+      if(cm){const t=gxCmt(o.ad);if(t)g+=cmt(t,cx,cy,12,cn)}}});
+  /* END */const ye=yc(rows.length);g+=tx(String(step),X0-8,ye+4,'text-anchor="end" font-size="11" fill="#444"')+`<path d="M${X0} ${ye}H${xc(GXW)+6}M${xc(GXW)+CO-6} ${ye}H${xc(GXW)+CO}" ${ST}/>`+br(xc(GXW)+6,xc(GXW)+CO-6,ye,false)+tx("END",xc(GXW)+CO/2,ye+4,'text-anchor="middle" font-size="11" font-weight="800" '+MONO);
+  g=`<path d="M${X0} 0V${ye+14}M${xc(GXW)+CO} 0V${ye+14}" stroke="#111" stroke-width="2"/>`+g;
+  if(lad){const{r,c}=G.cur,cyy=top[r]+so(r);G._cb=[xc(c),top[r],c>=GXW?CO:CW,top[r+1]-top[r]];g+=`<rect x="${xc(c)+1}" y="${cyy+1}" width="${(c>=GXW?CO:CW)-2}" height="${RB-2}" fill="none" stroke="#1f5fd6" stroke-width="2.4"/>`}
+  for(let r=0;r<rows.length;r++)for(let c=0;c<=GXW;c++)g+=`<rect data-gc="${r},${c}" x="${xc(c)}" y="${top[r]}" width="${c>=GXW?CO:CW}" height="${top[r+1]-top[r]}" fill="transparent"/>`;
+  return{svg:`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="ui-monospace,Consolas,monospace">${g}</svg>`,step}}
 function gxPage(v){
   if(v==="par")return`<div class="gxpg"><h3 style="margin:0 0 8px">PLC 파라미터</h3><table><tbody>${GXH.par()}</tbody></table><p class="sub">실고에서는 보기만 해요.</p></div>`;
   if(v==="cmt"){const ads=GXH.addrs();
@@ -15229,22 +15300,27 @@ function gxDraw(){if(!GXH)GXH=GXH_SF;const el=document.getElementById(GXH.el);if
   const sc=document.getElementById("gxsheet"),sx=sc?sc.scrollLeft:0,sy=sc?sc.scrollTop:0;
   const run=lad?GXH.isRun():true,{svg,step}=G.view==="main"?gxSheet():{svg:"",step:0},nav=(k,l,i)=>`<div data-gv="${k}" class="${G.view===k?"on":""}" style="padding-left:${8+i*12}px">${l}</div>`;
   const dl=G.dlg;let dh="";
-  if(dl&&dl.t==="in")dh=`<div class="gxdlg"><div role="dialog" aria-label="회로 입력"><h4>회로 입력</h4><div class="bd"><input id="gxin" value="${esc(dl.v)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="명령어">${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">예: LD X0D · ANI X0E · OR M0 · OUT Y19 · OUT T0 K10 · SET M10 · ZRST M10 M21 · ;설명문</span><div class="row"><button id="gxok">확인</button><button id="gxcn">취소</button></div></div></div></div>`;
-  else if(dl&&dl.t==="wr")dh=`<div class="gxdlg"><div role="dialog" aria-label="PLC 쓰기"><h4>온라인 데이터 조작 · PLC 쓰기</h4><div class="bd"><span>대상: ☑ 프로그램(MAIN) ☑ 파라미터</span>${dl.run?"<span>RUN 중이라 STOP으로 바꾸고 써요.</span>":""}<div class="gxbar"><i style="width:${Math.round(dl.p*100)}%"></i></div><span>${dl.p<1?"쓰는 중…":"완료"}</span></div></div></div>`;
-  else if(dl&&dl.t==="done")dh=`<div class="gxdlg"><div role="dialog" aria-label="쓰기 완료"><h4>${GXH.title()}</h4><div class="bd"><span>PLC 쓰기를 완료했어요. 지금 PLC는 <b>STOP</b>이에요.<br>원격 RUN 할까요?</span><div class="row"><button id="gxrun1">RUN</button><button id="gxcn">닫기</button></div></div></div></div>`;
+  if(dl&&dl.t==="in"){const sy=dl.sym||"",hint=sy==="i"?"예: SET M10 · RST M10 · MOV K10 D0 · ZRST M10 M21":sy==="o"?`예: ${gxA("Y0")} · M0 · T0 K10 (타이머 K10 = 1초)`:sy?`디바이스만 쳐요. 예: ${gxA("X0")} · M100 · T0`:"예: LD X0 · ANI M1 · OR M0 · OUT Y10 · OUT T0 K10 · SET M10 · ;설명문";
+    dh=`<div class="gxdlg"><div role="dialog" aria-label="회로 입력"><h4>회로 입력</h4><div class="bd"><div class="gxinr"><select id="gxsym" aria-label="기호"><option value="">(직접 입력)</option>${Object.entries(GXSY).map(([k,v])=>`<option value="${k}"${k===sy?" selected":""}>${v[1]}</option>`).join("")}</select><input id="gxin" value="${esc(dl.v)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${sy&&sy!=="i"?"디바이스":"명령어"}"></div>${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">${hint}</span>${dl.hp?`<span class="sub" style="font-size:11.5px;line-height:1.6">기호가 골라져 있으면 디바이스만 쳐요 (F5 → X0 → Enter).<br>기호 없이 칸에서 바로 치면 명령어까지 쳐요 (LD X0, OUT Y10).<br>타이머·카운터는 설정값까지: T0 K30 (3초), C0 K5.<br>설명문은 ;으로 시작해요.</span>`:""}<div class="row"><button id="gxok">확인</button><button id="gxcn">취소</button><button id="gxhp">도움말</button></div></div></div></div>`}
+  else if(dl&&dl.t==="ln")dh=`<div class="gxdlg"><div role="dialog" aria-label="${{F9:"가로선 입력",sF9:"세로선 입력",cF9:"가로선 삭제",cF10:"세로선 삭제"}[dl.k]}"><h4>${{F9:"가로선 입력",sF9:"세로선 입력",cF9:"가로선 삭제",cF10:"세로선 삭제"}[dl.k]}</h4><div class="bd"><input id="gxin" value="${esc(dl.v)}" inputmode="numeric" autocomplete="off" aria-label="칸 수" style="max-width:120px">${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">몇 칸인지 숫자를 쳐요. 비워 두고 확인(Enter)하면 1칸이에요.</span><div class="row"><button id="gxok">확인</button><button id="gxcn">취소</button></div></div></div></div>`;
+  else if(dl&&dl.t==="find")dh=`<div class="gxdlg"><div role="dialog" aria-label="디바이스 검색"><h4>디바이스 검색</h4><div class="bd"><input id="gxin" value="${esc(dl.v||G.fd||"")}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="찾을 디바이스">${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">커서 다음 자리부터 찾아요.</span><div class="row"><button id="gxok">다음 찾기</button><button id="gxcn">닫기</button></div></div></div></div>`;
+  else if(dl&&dl.t==="wr0")dh=`<div class="gxdlg"><div role="dialog" aria-label="온라인 데이터 조작"><h4>온라인 데이터 조작</h4><div class="bd"><span>접속 대상: ${GXH.cpu()} · <b>◉ 쓰기</b></span><div class="row" style="justify-content:flex-start"><button id="gxwsel">파라미터+프로그램</button></div><div class="gxwl"><div>${dl.sel?"☑":"☐"} 프로그램 · MAIN</div><div>${dl.sel?"☑":"☐"} 파라미터 · PLC/네트워크</div></div>${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<div class="row"><button id="gxwex">실행</button><button id="gxcn">닫기</button></div></div></div></div>`;
+  else if(dl&&dl.t==="wrq")dh=`<div class="gxdlg"><div role="dialog" aria-label="PLC 쓰기 확인"><h4>${GXH.title()}</h4><div class="bd"><span>PLC가 <b>RUN</b> 중이에요.<br>리모트 STOP을 하고 PLC 쓰기를 할까요?</span><div class="row"><button id="gxwy">예</button><button id="gxcn">아니오</button></div></div></div></div>`;
+  else if(dl&&dl.t==="wr")dh=`<div class="gxdlg"><div role="dialog" aria-label="PLC 쓰기"><h4>PLC 쓰기</h4><div class="bd"><span>프로그램(MAIN) · 파라미터</span><div class="gxbar"><i style="width:${Math.round(dl.p*100)}%"></i></div><span>${dl.p<1?"쓰는 중…":"완료"}</span></div></div></div>`;
+  else if(dl&&dl.t==="done")dh=`<div class="gxdlg"><div role="dialog" aria-label="쓰기 완료"><h4>${GXH.title()}</h4><div class="bd"><span>PLC 쓰기: 완료<br>PLC가 <b>STOP</b> 상태예요. 리모트 RUN을 할까요?</span><div class="row"><button id="gxrun1">예</button><button id="gxcn">아니오</button></div></div></div></div>`;
   else if(dl&&dl.t==="msg")dh=`<div class="gxdlg"><div role="dialog" aria-label="${dl.h}"><h4>${dl.h}</h4><div class="bd"><span>${dl.b}</span><div class="row"><button id="gxcn">확인</button></div></div></div></div>`;
   else if(dl&&dl.t==="mn")dh=`<div class="gxdlg"><div role="dialog" aria-label="니모닉"><h4>니모닉 (명령어 리스트)</h4><div class="bd"><pre style="margin:0;max-height:50vh;overflow:auto;font:12px ui-monospace,monospace;background:#fff;padding:6px;border:1px solid #c5cad1">${esc(gxMn(lad?(G.conv||[]):GXH.sample()).map((l,i)=>String(i).padStart(4," ")+"  "+l).join("\n"))}</pre><div class="row"><button id="gxcn">닫기</button></div></div></div></div>`;
   const msg=G.msg?`<div class="gxmsg ${/에러|없어요|못|안 돼|없는/.test(G.msg)?"err":""}">${esc(G.msg)}</div>`:lad&&G.mon&&!gxSame()?`<div class="gxmsg err">편집 중인 회로와 PLC 프로그램이 달라요. 변환(F4) → PLC 쓰기 후 모니터해요.</div>`:"";
   el.innerHTML=`<div class="gxbox" id="gxbox">
    <div class="gxtop"><b>${GXH.title()} · MAIN</b>${GXH.top(lad)}<span style="flex:1"></span><button class="chip" id="gxold">간단 편집기</button>${GXH.topR()}</div>
    ${GXH.sub(lad)}
-   ${lad?gxTbar():""}${msg}
+   ${lad?gxMenu():""}${lad?gxTbar():""}${msg}
    <div class="gxnavm">${[["main","MAIN"],["cmt","디바이스 코멘트"],["par","파라미터"]].map(([k,l])=>`<button data-gv="${k}" class="${G.view===k?"on":""}">${l}</button>`).join("")}</div>
    <div class="gxmid"><div class="gxnav" aria-label="프로젝트"><div class="h">프로젝트</div>${nav("par","파라미터",0)}${nav("cmt","글로벌 디바이스 코멘트",0)}<div class="h" style="padding-left:8px">프로그램 설정</div>${nav("main","MAIN",1)}</div>
     <div style="flex:1;display:flex;flex-direction:column;min-width:0;position:relative"><div class="gxtabs"><span>${G.view==="main"?`[PRG]${G.mon||!lad?"모니터":"쓰기"} MAIN ${step}스텝`:G.view==="cmt"?"디바이스 코멘트 COMMENT":"PLC 파라미터"}</span></div>
      ${G.view==="main"?`<div class="gxsheet" id="gxsheet" tabindex="0" aria-label="래더 시트. 방향키로 이동, F5 a접점, F6 b접점, F7 코일, Enter로 입력">${svg}</div>`:gxPage(G.view)}${dh}</div></div>
-   <div class="gxst"><span>${GXH.cpu()}</span><span id="gxrs" class="${run?"run":"stop"}">${run?"RUN":"STOP"}</span>${lad?`<button class="chip" id="gxrun" style="padding:1px 8px;font-size:11px">${GXH.isRun()?"원격 STOP":"원격 RUN"}</button>`:""}<span>${G.mon||!lad?"모니터 중":"쓰기 모드"}</span><span>${G.cur.r+1}행 ${G.cur.c>=GXW?"코일":G.cur.c+1+"열"}</span>${FO.frc&&Object.keys(FO.frc).length?`<span style="color:#c0392b;font-weight:800">강제 ${Object.keys(FO.frc).length}개</span>`:""}<span style="margin-left:auto">${lad&&G.mon?"접점 누르면 강제 ON → OFF → 해제":"칸을 누르고 F키, 두 번 누르면 회로 입력"}</span></div></div>`;
-  const sh=document.getElementById("gxsheet");if(sh){sh.scrollLeft=sx;sh.scrollTop=sy}gxBind(el);const gi=document.getElementById("gxin");if(gi){gi.focus();const n=gi.value.length;try{gi.setSelectionRange(n,n)}catch(e){}}else if(sh&&sh.dataset.f!=="0"&&G.view==="main"&&!G.dlg&&document.activeElement===document.body)sh.focus({preventScroll:true})}
+   <div class="gxst"><span>${GXH.cpu()}</span><span id="gxrs" class="${run?"run":"stop"}">${run?"RUN":"STOP"}</span>${lad?`<button class="chip" id="gxrun" style="padding:1px 8px;font-size:11px">${GXH.isRun()?"원격 STOP":"원격 RUN"}</button>`:""}<span>${G.mon||!lad?"모니터 중":"쓰기 모드"}</span><span>${G.cur.r+1}행 ${G.cur.c>=GXW?"코일":G.cur.c+1+"열"}</span>${lad&&!G.mon?`<span>${G.ins?"삽입":"덮어쓰기"}</span>`:""}${FO.frc&&Object.keys(FO.frc).length?`<span style="color:#c0392b;font-weight:800">강제 ${Object.keys(FO.frc).length}개</span>`:""}<span style="margin-left:auto">${lad&&G.mon?"접점 누르면(Shift+Enter) 강제 ON → OFF → 해제":"칸을 누르고 F키, 두 번 누르면 회로 입력"}</span></div></div>`;
+  const sh=document.getElementById("gxsheet");if(sh){sh.scrollLeft=sx;sh.scrollTop=sy;if(G._cb&&lad){const[x,y,w,h]=G._cb,k=G.cur.r+","+G.cur.c;if(G._ck!==undefined&&G._ck!==k){if(y<sh.scrollTop)sh.scrollTop=Math.max(0,y-6);else if(y+h>sh.scrollTop+sh.clientHeight)sh.scrollTop=y+h-sh.clientHeight+6;if(x<sh.scrollLeft+44)sh.scrollLeft=Math.max(0,x-50);else if(x+w>sh.scrollLeft+sh.clientWidth)sh.scrollLeft=x+w-sh.clientWidth+6}G._ck=k}}gxBind(el);const gi=document.getElementById("gxin");if(gi){gi.focus();const n=gi.value.length;try{gi.setSelectionRange(n,n)}catch(e){}}else if(sh&&sh.dataset.f!=="0"&&G.view==="main"&&!G.dlg&&document.activeElement===document.body)sh.focus({preventScroll:true})}
 function gxLive(){if(!GXH)return;const G=gxG();if(!G)return;const rs=document.getElementById("gxrs"),run=GXH.ro()||GXH.isRun();if(rs&&rs.textContent!==(run?"RUN":"STOP")){gxDraw();return}if(G.view!=="main"||G.dlg)return;if(!(G.mon||GXH.ro()))return;const sh=document.getElementById("gxsheet");if(!sh)return;const{svg}=gxSheet();if(sh._h!==svg){sh._h=svg;sh.innerHTML=svg}}
 function gxBind(el){const S=GXH.o(),G=S.gx,q=id=>document.getElementById(id);GXH.bindTop(el);
   el.querySelectorAll("[data-gk]").forEach(b=>b.onclick=()=>gxAct(b.dataset.gk));
@@ -15254,26 +15330,40 @@ function gxBind(el){const S=GXH.o(),G=S.gx,q=id=>document.getElementById(id);GXH
   if(q("gxrun"))q("gxrun").onclick=()=>gxRun(!GXH.isRun());
   if(q("gxrun1"))q("gxrun1").onclick=()=>{G.dlg=null;gxRun(true)};
   if(q("gxcn"))q("gxcn").onclick=()=>{G.dlg=null;gxDraw();const s=q("gxsheet");if(s)s.focus()};
-  if(q("gxok"))q("gxok").onclick=()=>gxInputOk(q("gxin").value);
-  if(q("gxin"))q("gxin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();gxInputOk(e.target.value)}else if(e.key==="Escape"){G.dlg=null;gxDraw()}e.stopPropagation()};
+  if(q("gxok"))q("gxok").onclick=()=>gxDlgOk();
+  if(q("gxin"))q("gxin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();gxDlgOk()}else if(e.key==="Escape"){G.dlg=null;gxDraw();const s=q("gxsheet");if(s)s.focus({preventScroll:true})}else if(/^F\d+$/.test(e.key))e.preventDefault();e.stopPropagation()};
+  if(q("gxsym"))q("gxsym").onchange=e=>{G.dlg.sym=e.target.value;G.dlg.v=q("gxin").value;G.dlg.err="";gxDraw()};
+  if(q("gxhp"))q("gxhp").onclick=()=>{G.dlg.hp=!G.dlg.hp;G.dlg.v=q("gxin").value;gxDraw()};
+  if(q("gxwsel"))q("gxwsel").onclick=()=>{G.dlg.sel=true;G.dlg.err="";gxDraw()};if(q("gxwex"))q("gxwex").onclick=()=>gxWrite1();if(q("gxwy"))q("gxwy").onclick=()=>gxWrite2();
+  el.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{G.menu=G.menu===b.dataset.gm?null:b.dataset.gm;gxDraw()});
   const sh=q("gxsheet");if(sh){let lt=0,lk="";sh.onclick=e=>{const t=e.target.closest("[data-gc]");if(!t)return;const[r,c]=t.dataset.gc.split(",").map(Number),now=Date.now();
-      if(G.mon||GXH.ro()){const F=GXH.frcO();if(!GXH.ro()&&GXH.isRun()&&F){const R=G.rows[r],x=c>=GXW?R.o&&{ad:R.o.ad}:R.c[c];if(x&&x.ad&&/^[XYM]/.test(x.ad)){F.frc=F.frc||{};const k=x.ad,v=F.frc[k];if(v===undefined)F.frc[k]=1;else if(v===1)F.frc[k]=0;else delete F.frc[k];if(!Object.keys(F.frc).length)F.frc=null;gxDraw()}}return}
+      if(G.mon||GXH.ro()){if(!GXH.ro()){G.cur={r,c};gxForce(r,c,true)}return}
       if(lk===r+","+c&&now-lt<450){G.cur={r,c};gxInput(null);lk="";return}lt=now;lk=r+","+c;G.cur={r,c};G.msg="";gxDraw();const s2=q("gxsheet");if(s2)s2.focus({preventScroll:true})};
     sh.onkeydown=e=>gxKeydown(e)}}
-function gxAct(k){const G=gxG();
+function gxAct(k){const G=gxG();G.menu=null;
   if(k==="F4"){if(GXH.ro())return;gxConvert(false);gxDraw();return}
   if(k==="wr"){if(GXH.ro())return;gxWrite();return}
   if(k==="F3"){if(!(GXH.lad()||[]).some(r=>r.out&&r.out.ad)){G.dlg={t:"msg",h:"모니터",b:"PLC에 프로그램이 없어요. F4 변환 → PLC 쓰기부터 해요."};gxDraw();return}G.mon=true;G.msg=GXH.isRun()?"":"PLC가 STOP이에요. 아래 '원격 RUN'을 눌러야 움직여요.";gxDraw();return}
   if(k==="F2"){G.mon=false;const F=GXH.frcO();if(F)F.frc=null;G.msg="";gxDraw();return}
   if(k==="cmt"){G.cmtOff=!G.cmtOff;gxDraw();return}
   if(k==="mn"){G.dlg={t:"mn"};gxDraw();return}
+  if(k==="save"){G.msg="실고는 고칠 때마다 저절로 저장해요. 시험장 GX Works2에서는 Ctrl+S로 꼭 저장해요.";gxDraw();return}
+  if(k==="find"){G.dlg={t:"find",v:"",err:""};gxDraw();return}
+  if(k==="run1"||k==="run0"){if(GXH.ro())return gxDraw();return gxRun(k==="run1")}
+  if(k==="frc")return gxForce(G.cur.r,G.cur.c);
+  if(k==="ins"){G.ins=!G.ins;G.msg=G.ins?"삽입 모드: 접점이 있는 칸에 넣으면 뒤쪽이 한 칸씩 밀려요. Insert를 다시 누르면 덮어쓰기.":"덮어쓰기 모드: 접점이 있는 칸에 넣으면 그 접점이 바뀌어요.";gxDraw();return}
+  if(k==="undo")return gxUndo(0);if(k==="redo")return gxUndo(1);if(k==="cp")return gxCopy();if(k==="cx")return gxCopy(1);if(k==="pa")return gxPaste();if(k==="cIns")return gxColIns();if(k==="cDel")return gxColDel();
   gxKeyOp(k)}
-function gxKeydown(e){const G=gxG();if(!G||G.dlg)return;const k=e.key,sh=e.shiftKey,ct=e.ctrlKey,al=e.altKey;let op=null;
-  if(k==="ArrowUp")return e.preventDefault(),gxMove(-1,0);if(k==="ArrowDown")return e.preventDefault(),gxMove(1,0);if(k==="ArrowLeft")return e.preventDefault(),gxMove(0,-1);if(k==="ArrowRight")return e.preventDefault(),gxMove(0,1);
-  if(/^F\d+$/.test(k)){const n=+k.slice(1);op=(n===5||n===6||n===9)&&sh?"s"+k:(n===9||n===10)&&ct?"c"+k:n===7&&al?"aF7":n===5&&ct?"cmt":k}
-  else if(k==="Enter")op="enter";else if(k==="Delete")op=sh?"rowDel":"Del";else if(k==="Insert"&&sh)op="rowIns";
+function gxKeydown(e){const G=gxG();if(!G||G.dlg)return;const k=e.key,sh=e.shiftKey,ct=e.ctrlKey||e.metaKey,al=e.altKey;let op=null;
+  if(/^Arrow/.test(k)){e.preventDefault();const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];if(ct&&!al&&!G.mon&&!GXH.ro())return gxDrawLine(d);return gxMove(d[0],d[1])}
+  if(ct&&!al){const z={KeyZ:sh?"redo":"undo",KeyY:"redo",KeyC:"cp",KeyX:"cx",KeyV:"pa",KeyF:"find",KeyS:"save"}[e.code];if(z){e.preventDefault();return gxAct(z)}}
+  if(/^F\d+$/.test(k)){const n=+k.slice(1);op=sh&&!ct&&!al?(n>=5&&n<=9?"s"+k:null):ct&&!sh&&!al?(n===9||n===10?"c"+k:n===5?"cmt":null):al&&!sh&&!ct?(n===7||n===8?"a"+k:null):sh||ct||al?null:k}
+  else if(k==="Enter")op=sh?"frc":"enter";else if(k==="Delete")op=sh?"rowDel":ct?"cDel":"Del";else if(k==="Insert")op=sh?"rowIns":ct?"cIns":"ins";
   else if(k.length===1&&/[A-Za-z;]/.test(k)&&!ct&&!al){e.preventDefault();gxInput(k.toUpperCase());return}
-  if(!op)return;e.preventDefault();if(op==="enter")return gxInput(null);if(["F5","sF5","F6","sF6","aF7","F7","F8","F9","sF9","cF9","cF10","Del","rowIns","rowDel","F4","F3","F2","cmt"].includes(op))gxAct(op==="cmt"?"cmt":op)}
+  else if(!ct&&!al&&(k==="Process"||/^[ㄱ-ㅎㅏ-ㅣ]$/.test(k))&&/^Key[A-Z]$/.test(e.code)){e.preventDefault();gxInput(e.code.slice(3));return}
+  if(!op)return;e.preventDefault();if(op==="enter")return gxInput(null);if(["F5","sF5","F6","sF6","sF7","sF8","aF7","aF8","F7","F8","F9","sF9","cF9","cF10","Del","rowIns","rowDel","cIns","cDel","ins","frc","F4","F3","F2","cmt"].includes(op))gxAct(op)}
+/* 메뉴가 열려 있을 때 바깥을 누르면 닫기 (누른 버튼의 동작은 그대로 살림) */
+document.addEventListener("pointerdown",e=>{if(!GXH||!document.querySelector(".gxdd"))return;if(e.target.closest&&e.target.closest(".gxmenu"))return;let G=null;try{G=gxG()}catch(_){}if(G)G.menu=null;document.querySelectorAll(".gxdd").forEach(x=>x.remove());document.querySelectorAll(".gxmn.on").forEach(x=>x.classList.remove("on"))},true);
 /* 래더 화면이 떠 있으면 F5 등이 브라우저 새로고침으로 새지 않게 막고, 시트 선택이 풀려 있어도 그대로 입력 */
 let gxHot=false;const gxTop=()=>{const s=document.getElementById("gxsheet");if(!s||!s.getClientRects().length)return null;const r=s.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(1,r.left+Math.min(r.width/2,innerWidth/2))),y=Math.min(innerHeight-2,Math.max(1,(Math.max(r.top,0)+Math.min(r.bottom,innerHeight))/2)),e=document.elementFromPoint(x,y);return e&&e.closest(".gxbox")?s:null};
 document.addEventListener("pointerdown",e=>{gxHot=!!(e.target.closest&&e.target.closest(".gxbox"))},true);
@@ -15302,11 +15392,11 @@ function gxPic(rows,opt){opt=opt||{};const N=opt.cols||4,CW=47,CO=84,X0=26,RH=46
       if(k==="b")g+=`<path d="M${m-9} ${y+8}L${m+9} ${y-8}" stroke="#111" stroke-width="1.4"/>`;if(k==="p")g+=`<path d="M${m} ${y+6}V${y-6}M${m-3} ${y-2}L${m} ${y-6}L${m+3} ${y-2}" stroke="#111" stroke-width="1.2" fill="none"/>`;
       g+=T(ad,m,y-13,'text-anchor="middle" font-size="10.5" font-weight="700"')});
     (R.v||[]).forEach(b=>{if(r<rows.length-1)g+=`<path d="M${xc(b)} ${y}V${yc(r+1)}" stroke="#111" stroke-width="1.5"/>`});
-    if(R.o){const x0=xc(N),m=x0+CO/2,coil=!/^(SET|RST|MOV|ZRST)/.test(R.o);
-      if(coil){g+=`<path d="M${x0} ${y}H${m-13}M${m+13} ${y}H${x0+CO}" stroke="#111" stroke-width="1.5"/>`;if(lit.includes("o"))g+=`<rect x="${m-12}" y="${y-10}" width="24" height="20" fill="#4aa3ff"/>`;
-        g+=`<path d="M${m-9} ${y-10}Q${m-16} ${y} ${m-9} ${y+10}M${m+9} ${y-10}Q${m+16} ${y} ${m+9} ${y+10}" stroke="#111" stroke-width="1.5" fill="none"/>`+T(R.o,m,y-13,'text-anchor="middle" font-size="10.5" font-weight="700"')}
-      else g+=`<path d="M${x0} ${y}H${x0+5}" stroke="#111" stroke-width="1.5"/><rect x="${x0+5}" y="${y-10}" width="${CO-10}" height="20" fill="${lit.includes("o")?"#4aa3ff":"#fff"}" stroke="#111" stroke-width="1.3"/>`+T(R.o,m,y+4,'text-anchor="middle" font-size="10" font-weight="700"')}});
-  if(opt.end){const y=yc(rows.length);g+=`<path d="M${X0} ${y}H${xc(N)+5}" stroke="#111" stroke-width="1.5"/><rect x="${xc(N)+5}" y="${y-10}" width="${CO-10}" height="20" fill="#fff" stroke="#111" stroke-width="1.3"/>`+T("END",xc(N)+CO/2,y+4,'text-anchor="middle" font-size="10" font-weight="800"')}
+    if(R.o){const x0=xc(N),m=x0+CO/2,coil=!/^(SET|RST|MOV|ZRST)/.test(R.o),bk=(xa,xb,yy,l)=>(l?`<rect x="${xa+1}" y="${yy-9}" width="${xb-xa-2}" height="18" fill="#4aa3ff"/>`:"")+`<path d="M${xa+4} ${yy-9}H${xa}V${yy+9}H${xa+4}M${xb-4} ${yy-9}H${xb}V${yy+9}H${xb-4}" stroke="#111" stroke-width="1.4" fill="none"/>`;
+      if(coil){const[dv,kk]=R.o.split(" "),hw=Math.max(14,dv.length*3.4+7);g+=`<path d="M${x0} ${y}H${m-hw-2}M${m+hw+2} ${y}H${x0+CO}" stroke="#111" stroke-width="1.5"/>`;if(lit.includes("o"))g+=`<rect x="${m-hw}" y="${y-9}" width="${hw*2}" height="18" fill="#4aa3ff"/>`;
+        g+=`<path d="M${m-hw+4} ${y-9}Q${m-hw-4} ${y} ${m-hw+4} ${y+9}M${m+hw-4} ${y-9}Q${m+hw+4} ${y} ${m+hw-4} ${y+9}" stroke="#111" stroke-width="1.5" fill="none"/>`+T(dv,m,y+4,'text-anchor="middle" font-size="10.5" font-weight="700"')+(kk?T(kk,m,y-13,'text-anchor="middle" font-size="10.5" font-weight="700"'):"")}
+      else g+=`<path d="M${x0} ${y}H${x0+5}M${x0+CO-5} ${y}H${x0+CO}" stroke="#111" stroke-width="1.5"/>`+bk(x0+5,x0+CO-5,y,lit.includes("o"))+T(R.o,m,y+4,'text-anchor="middle" font-size="10" font-weight="700"')}});
+  if(opt.end){const y=yc(rows.length),xa=xc(N)+5,xb=xc(N)+CO-5;g+=`<path d="M${X0} ${y}H${xa}M${xb} ${y}H${xc(N)+CO}M${xa+4} ${y-9}H${xa}V${y+9}H${xa+4}M${xb-4} ${y-9}H${xb}V${y+9}H${xb-4}" stroke="#111" stroke-width="1.5" fill="none"/>`+T("END",xc(N)+CO/2,y+4,'text-anchor="middle" font-size="10" font-weight="800"')}
   g=`<path d="M${X0} 0V${H}M${xc(N)+CO} 0V${H}" stroke="#111" stroke-width="2"/>`+g;
   if(opt.cur){const[r,c]=opt.cur;g+=`<rect x="${xc(c)+1}" y="${r*RH+2}" width="${(c>=N?CO:CW)-2}" height="${RH-4}" fill="none" stroke="#1f5fd6" stroke-width="2.4"/>`}
   return`<figure style="margin:8px 0;overflow-x:auto"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="ui-monospace,monospace" style="background:#fff;border:1px solid #b8bec7;border-radius:4px;display:block;max-width:none" role="img" aria-label="${esc(opt.cap||"래더 그림")}">${g}</svg>${opt.cap?`<figcaption style="font-size:12.5px;color:var(--muted);margin-top:3px">${opt.cap}</figcaption>`:""}</figure>`}
@@ -15331,7 +15421,7 @@ function gxGuideBody(kind){const sf=kind==="sf",E=sf?{a:"M100",an:"시작 버튼
    `<b>F5</b>를 눌러요. "회로 입력" 창이 뜨고 ${cd("LD ")}가 미리 들어 있어요. 뒤에 ${cd(E.a)}를 쳐서 ${cd("LD "+E.a)}로 만들고 <b>확인</b>(PC는 Enter).${gxPic([{d:1,c:["a"+E.a]}],{cur:[0,1],cap:"a접점이 들어가고 커서가 오른쪽 칸으로 갔어요. 줄이 회색인 건 아직 변환을 안 했다는 뜻이에요."})}`,
    `<b>F7</b>을 눌러요. ${cd("OUT ")} 뒤에 ${cd(E.y)}를 치고 확인.${gxPic([{d:1,c:["a"+E.a,"h","h","h"],o:E.y},{c:[]}],{cur:[1,0],cap:"코일이 줄 끝에 들어가고, 사이 가로선이 저절로 채워져요. 커서는 다음 줄 첫 칸으로 가요."})}`,
    `<b>F4 변환</b>을 눌러요. 회색이 흰색으로 바뀌고 "변환 완료 · 2 스텝"이 떠요.${gxPic([{n:0,c:["a"+E.a,"h","h","h"],o:E.y}],{end:1,cap:"변환이 끝난 모습. 왼쪽에 스텝 번호 0이 붙어요."})}`,
-   `<b>PLC 쓰기</b>를 눌러요. 막대가 다 차면 "원격 RUN 할까요?"가 나와요. <b>RUN</b>을 눌러요.`,
+   `<b>PLC 쓰기</b>를 눌러요. 창이 뜨면 <b>파라미터+프로그램 → 실행</b>을 눌러요. 다 쓰면 "리모트 RUN을 할까요?"가 나와요. <b>예</b>를 눌러요.`,
    `<b>F3 모니터</b>를 누르고 ${E.an}을 눌러 봐요.${gxPic([{n:0,lit:[0,"o"],c:["a"+E.a,"h","h","h"],o:E.y}],{cap:`${E.a}가 켜지면 접점이 파랗게 칠해지고, 전기가 코일까지 가서 ${E.y}도 파래져요. 손을 떼면 둘 다 꺼져요.`})}`])}`,true)}
  ${sec(`3. 따라 하기 ②: 자기유지 (손을 떼도 계속 켜 두기 + ${E.bn}으로 끄기)`,`
   <p>만들 회로: <b>(${E.a} 또는 ${E.y}) 그리고 ${E.b}가 안 눌림 → ${E.y}</b></p>
@@ -15354,7 +15444,7 @@ function gxGuideBody(kind){const sf=kind==="sf",E=sf?{a:"M100",an:"시작 버튼
   ${gxPic([{n:0,c:["a"+E.a,"h","h","h"],o:"SET M1"},{n:2,c:["a"+E.b,"h","h","h"],o:"RST M1"}],{cap:"SET·RST는 동그라미 대신 네모 상자로 보여요."})}
   ${ul(["OUT은 조건이 꺼지면 바로 꺼져요. SET은 RST를 만날 때까지 켜져 있어요.","<b>같은 출력을 OUT으로 두 줄에 쓰면 안 돼요</b>(이중 코일). 아래 줄 것만 남아요. 조건을 병렬로 묶어서 한 줄로 써요."])}`)}
  ${sec("5. 회로 입력 창: 칠 수 있는 명령어 전부",`
-  <p><b>여는 방법 4가지</b></p>${ul(["도구막대 버튼(F5·F6·sF5·sF6·aF7·F7·F8)을 눌러요. 앞머리(LD, OUT 등)가 미리 들어가요.","칸을 <b>두 번</b> 눌러요. 그 칸에 있는 내용이 들어 있어서 고칠 수 있어요.","PC: 칸에서 <b>Enter</b>.","PC: 칸에서 <b>바로 글자를 쳐요</b>. 친 글자부터 입력 창이 열려요."])}
+  <p><b>여는 방법 4가지</b></p>${ul(["도구막대 버튼(F5·F6·sF5·sF6·F7·F8)을 눌러요. 실제 GX처럼 <b>기호가 골라진 채로</b> 열리니까 디바이스만 쳐요. (F5 → X0 → Enter)","칸을 <b>두 번</b> 눌러요. 그 칸에 있는 내용이 들어 있어서 고칠 수 있어요.","PC: 칸에서 <b>Enter</b>.","PC: 칸에서 <b>바로 글자를 쳐요</b>. 친 글자부터 입력 창이 열려요."])}
   <p>대문자·소문자는 상관없어요. 치고 나서 <b>확인</b>이나 Enter, 그만두려면 <b>취소</b>나 Esc.</p>
   ${tb(["치는 것","뜻","어디에 들어가나"],[
    tr(cd("LD X0")+" · "+cd("AND X0")+" · "+cd("X0"),"a접점 (X0가 켜지면 통함)","커서 칸. LD와 AND는 칸 위치로 정해져서 뭘 쳐도 같아요."),
@@ -15378,16 +15468,18 @@ function gxGuideBody(kind){const sf=kind==="sf",E=sf?{a:"M100",an:"시작 버튼
   ${tb(["하고 싶은 것","방법"],[
    tr("접점 주소나 종류 바꾸기","그 칸을 두 번 누르고(또는 Enter) 새로 쳐서 확인. 예: "+cd("LD X0")+"를 "+cd("LDI X0")+"로."),
    tr("접점 대신 다른 접점 넣기","그 칸에 커서를 놓고 F5·F6으로 새로 넣으면 덮어써요."),
-   tr("접점·가로선 지우기","그 칸에 커서를 놓고 <b>cF9</b> (PC는 Delete). 지운 자리는 빈 칸이 되니까, 회로가 이어져야 하면 <b>F9</b>로 가로선을 채워요."),
-   tr("코일 바꾸기 · 지우기","그 줄 맨 끝 <b>코일 칸</b>에 커서를 놓고, 바꾸려면 두 번 눌러 새로 치고, 지우려면 cF9."),
+   tr("접점·가로선 지우기","그 칸에 커서를 놓고 <b>삭제</b> 버튼 (PC는 Delete). 가로선만 지울 때는 <b>cF9 → 확인</b>도 돼요. 지운 자리는 빈 칸이 되니까, 회로가 이어져야 하면 <b>F9</b>로 가로선을 채워요."),
+   tr("코일 바꾸기 · 지우기","그 줄 맨 끝 <b>코일 칸</b>에 커서를 놓고, 바꾸려면 두 번 눌러 새로 치고, 지우려면 삭제(Delete)."),
    tr("세로선 지우기","세로선이 시작하는 <b>윗줄</b>에서, 세로선 <b>바로 오른쪽 칸</b>에 커서를 놓고 <b>cF10</b>."),
    tr("줄 사이에 새 줄 넣기","새 줄이 들어갈 자리의 줄에 커서를 놓고 <b>행 삽입</b>. 그 줄부터 아래가 한 줄씩 밀려요."),
    tr("줄 통째로 지우기","그 줄에 커서를 놓고 <b>행 삭제</b>."),
-   tr("접점 사이에 하나 끼워 넣기","칸을 밀어 주는 기능은 없어요. 뒤쪽 가로선 칸에 새 접점을 넣거나(순서는 상관없어요), 뒤 접점을 한 칸씩 다시 넣어요."),
+   tr("접점 사이에 하나 끼워 넣기","끼울 자리에 커서를 놓고 <b>칸 끼우기</b>(PC는 Ctrl+Insert). 뒤쪽이 한 칸씩 밀려요. 잘못 넣은 칸은 <b>칸 빼기</b>로 당겨요."),
+   tr("잘못 고쳤을 때","<b>되돌리기</b>(PC는 Ctrl+Z). 다시 살리려면 <b>다시 하기</b>(Ctrl+Y)예요."),
+   tr("비슷한 회로 또 쓰기","회로에 커서를 놓고 <b>회로 복사</b>(Ctrl+C) → 넣을 자리에서 <b>붙여넣기</b>(Ctrl+V). 번호는 꼭 바꿔요."),
    tr("전부 지우고 새로","행 삭제를 반복하거나"+(sf?", 과제 창에서 정답을 불러온 뒤 고쳐요.":", 레슨의 <b>래더 비우기</b>를 눌러요."))])}
   <p>무엇을 고치든 그 회로는 다시 <b>회색</b>이 돼요. <b>F4 변환 → PLC 쓰기</b>를 다시 해야 PLC에 들어가요.</p>`)}
  ${sec("7. 선 긋기: 가로선 · 세로선 · 긴 병렬 · 출력 두 개",`
-  ${ul(["<b>F9 가로선</b>: 커서 칸에 가로선 한 칸을 넣고 커서가 오른쪽으로 가요. 접점 없이 그냥 이어 주는 전선이에요.","<b>sF9 세로선</b>: 커서 칸의 <b>왼쪽 모서리</b>에서 <b>아래 줄</b>로 내려가는 선을 그어요. 한 번 더 누르면 지워져요.","sF5·sF6으로 병렬 접점을 넣으면 세로선 두 개가 저절로 생기니까, 보통은 직접 그을 일이 없어요."])}
+  ${ul(["<b>F9 가로선</b>: 실제 GX처럼 몇 칸인지 묻는 작은 창이 떠요. 그냥 <b>확인(Enter)</b>을 누르면 1칸, 숫자를 치면 그만큼 그어요. 접점 없이 그냥 이어 주는 전선이에요.","<b>sF9 세로선</b>: 커서 칸의 <b>왼쪽 모서리</b>에서 <b>아래 줄</b>로 내려가는 선을 그어요. 여기도 칸 수를 묻는 창이 떠요. 지울 때는 <b>cF10</b>.","PC에서는 <b>Ctrl+방향키</b>로 커서가 지나간 자리에 선을 그을 수도 있어요.","sF5·sF6으로 병렬 접점을 넣으면 세로선 두 개가 저절로 생기니까, 보통은 직접 그을 일이 없어요."])}
   <p><b>접점 두 개짜리 병렬 가지</b> 만들기: (${E.a} 그리고 ${E.b}) 또는 (M1 그리고 M2) → ${E.y}</p>
   ${ol([`1행: ${cd("LD "+E.a)} → ${cd("AND "+E.b)} → ${cd("OUT "+E.y)}`,`2행 1열: ${cd("OR M1")} (세로선이 1열 양쪽에 생겨요)`,`2행 2열: ${cd("AND M2")}`,`지금은 M1 오른쪽 세로선이 1열과 2열 사이에 있어서 틀려요. <b>1행 2열</b>에 커서를 놓고 <b>cF10</b>으로 그 세로선을 지워요.`,`<b>1행 3열</b>에 커서를 놓고 <b>sF9</b>. 2열과 3열 사이에 세로선이 생겨서 가지가 닫혀요.`])}
   ${gxPic([{c:["a"+E.a,"a"+E.b,"h","h"],v:[0,2],o:E.y},{c:["aM1","aM2"]}],{cap:"완성된 모습. 세로선은 가지의 맨 왼쪽과 맨 오른쪽에 하나씩 있어야 해요."})}
@@ -15403,13 +15495,13 @@ function gxGuideBody(kind){const sf=kind==="sf",E=sf?{a:"M100",an:"시작 버튼
   ${gxPic([{d:1,c:["a"+E.a,null,"h","h"],o:E.y}],{cur:[0,1],cap:"\"이어지지 않았어요\"의 흔한 모습: 2열이 비어 있어요. 여기에 F9."})}
   <p>접점을 지우면 그 자리가 빈 칸이 되는 걸 잊기 쉬워요. 지운 다음엔 가로선을 채우거나 새 접점을 넣어요.</p>`)}
  ${sec("9. PLC 쓰기와 RUN · STOP",`
-  ${ol(["<b>PLC 쓰기</b>를 누르면 \"온라인 데이터 조작 · PLC 쓰기\" 창이 뜨고 막대가 차요.","PLC가 RUN 중이었으면 <b>STOP으로 바꾸고</b> 써요.","다 쓰면 \"PLC 쓰기를 완료했어요. 지금 PLC는 STOP이에요. 원격 RUN 할까요?\"가 나와요. <b>RUN</b>을 누르면 바로 돌고, <b>닫기</b>를 누르면 STOP인 채로 있어요.","나중에 켜고 끄려면 맨 아래 상태 줄의 <b>원격 RUN / 원격 STOP</b>을 눌러요."+(sf?"":" 기계 위의 <b>▶ RUN / ■ STOP</b> 버튼도 같은 거예요.")])}
+  ${ol(["<b>PLC 쓰기</b>(메뉴는 온라인 → PLC 쓰기)를 누르면 \"온라인 데이터 조작\" 창이 떠요.","<b>파라미터+프로그램</b>을 눌러 쓸 데이터를 고르고 <b>실행</b>을 눌러요. 안 고르고 실행하면 안 써져요. 시험장에서도 똑같아요.","PLC가 RUN 중이었으면 \"리모트 STOP을 하고 쓸까요?\"가 나와요. <b>예</b>.","다 쓰면 \"PLC 쓰기: 완료 · 리모트 RUN을 할까요?\"가 나와요. <b>예</b>를 누르면 바로 돌고, <b>아니오</b>를 누르면 STOP인 채로 있어요.","나중에 켜고 끄려면 맨 아래 상태 줄의 <b>원격 RUN / 원격 STOP</b>을 눌러요."+(sf?"":" 기계 위의 <b>▶ RUN / ■ STOP</b> 버튼도 같은 거예요.")])}
   ${ul(["<b>변환만 하고 쓰기를 안 하면 PLC는 예전 래더로 돌아요.</b> 화면의 래더와 PLC 안의 래더는 따로예요.","PLC에 새로 쓰면 타이머·카운터·M 기억과 강제 ON/OFF가 모두 처음으로 돌아가요.","STOP이면 버튼을 눌러도 출력이 안 나와요. \"아무것도 안 움직여요\"의 가장 흔한 이유예요.","RUN 중에도 쓰기 모드에서 래더를 고칠 수 있어요. 고친 건 다시 변환 → PLC 쓰기 해야 반영돼요.",(sf?"<b>채점</b>은 PLC에 쓴 래더로 해요. 한 번도 안 썼으면 \"PLC 쓰기부터 해요\"라고 나와요.":"<b>채점하기</b>는 PLC에 쓴 래더로 해요. 회색 줄이 있거나 한 번도 안 썼으면 \"아직 PLC에 안 썼어요\"라고 나와요.")])}`)}
  ${sec("10. F3 모니터: 파란색 읽는 법 · 강제 ON/OFF",`
-  ${ul(["<b>F3 모니터</b>를 누르면 시트 위 탭이 \"모니터\"로 바뀌고 커서가 사라져요. 돌아가려면 <b>F2 쓰기모드</b>.","<b>a접점이 파랑</b> = 그 주소가 켜져 있어서 통하는 중.","<b>b접점이 파랑</b> = 그 주소가 <b>꺼져 있어서</b> 통하는 중. (b접점은 평소에 파랗고, 주소가 켜지면 파란색이 사라져요.)","<b>코일이 파랑</b> = 그 출력이 켜져 있음. SET·RST 상자는 그 주소가 켜져 있으면 파래요.","타이머·카운터 코일 아래 <b>파란 숫자</b>는 지금까지 센 값이에요. 타이머는 0.1초 단위라서 30이면 3초.","\"PLC가 STOP이에요\"가 뜨면 원격 RUN을 눌러야 값이 움직여요.","빨간 띠 \"편집 중인 회로와 PLC 프로그램이 달라요\"는 화면을 고치고 아직 안 썼다는 뜻이에요. 지금 보이는 파란색은 PLC 안의 <b>옛 래더</b>가 아니라 화면의 래더에 값을 입힌 거라 헷갈릴 수 있어요. 변환 → PLC 쓰기 후에 다시 봐요."])}
+  ${ul(["<b>F3 모니터</b>를 누르면 시트 위 탭이 \"모니터\"로 바뀌어요. 돌아가려면 <b>F2 쓰기모드</b>.","<b>a접점이 파랑</b> = 그 주소가 켜져 있어서 통하는 중.","<b>b접점이 파랑</b> = 그 주소가 <b>꺼져 있어서</b> 통하는 중. (b접점은 평소에 파랗고, 주소가 켜지면 파란색이 사라져요.)","<b>코일이 파랑</b> = 그 출력이 켜져 있음. SET·RST 상자는 그 주소가 켜져 있으면 파래요.","타이머·카운터 코일 아래 <b>파란 숫자</b>는 지금까지 센 값이에요. 타이머는 0.1초 단위라서 30이면 3초.","\"PLC가 STOP이에요\"가 뜨면 원격 RUN을 눌러야 값이 움직여요.","빨간 띠 \"편집 중인 회로와 PLC 프로그램이 달라요\"는 화면을 고치고 아직 안 썼다는 뜻이에요. 지금 보이는 파란색은 PLC 안의 <b>옛 래더</b>가 아니라 화면의 래더에 값을 입힌 거라 헷갈릴 수 있어요. 변환 → PLC 쓰기 후에 다시 봐요."])}
   <p><b>안 될 때 찾는 법</b>: 켜져야 하는 코일이 있는 줄을 찾아서, <b>왼쪽 모선부터 파란색을 따라가요</b>. 파란색이 끊기는 첫 접점이 범인이에요. 그 접점의 주소가 왜 안 켜졌는지(또는 왜 켜져 있는지)를 다시 그 주소의 코일 줄에서 같은 방법으로 찾아요.</p>
   ${gxPic([{n:0,lit:[0],c:["a"+E.a,"b"+E.b,"h","h"],o:E.y}],{cap:`예: ${E.a}는 파란데 ${E.b} b접점이 안 파래요. ${E.b}가 켜져 있어서 길이 끊긴 거예요.`})}
-  <p><b>강제 ON/OFF</b> (실제 GX의 디바이스 테스트): 모니터 중이고 RUN일 때 X·Y·M 접점이나 코일을 누르면</p>
+  <p><b>강제 ON/OFF</b> (실제 GX의 디바이스 테스트): 모니터 중이고 RUN일 때 X·Y·M 접점이나 코일을 누르면 (PC는 커서를 놓고 <b>Shift+Enter</b>)</p>
   ${ol(["한 번: <b>강제 ON</b> (버튼을 안 눌러도 켜진 걸로)","두 번: <b>강제 OFF</b> (눌러도 꺼진 걸로)","세 번: <b>해제</b> (원래대로)"])}
   ${ul(["상태 줄에 \"강제 ○개\"가 빨갛게 떠요. 센서가 고장 났을 때 래더가 어떻게 되는지 볼 때 좋아요.","F2로 쓰기 모드로 나가거나 PLC에 새로 쓰면 강제는 모두 풀려요.","강제를 걸어 둔 걸 잊으면 \"왜 안 꺼지지?\"가 돼요. 이상하면 상태 줄부터 봐요."])}`)}
  ${sec("11. 니모닉(명령어 리스트) 읽기",`
@@ -15868,7 +15960,7 @@ const GXH_AI={o:()=>AI,key:()=>"gx_ai"+AI.v,el:"ailad",ad:a=>a,ext:true,
 function aiCss(){if(document.getElementById("aicss"))return;const st=document.createElement("style");st.id="aicss";st.textContent=`
 .aivs{display:flex;flex-wrap:wrap;gap:4px}.aivs .chip{min-width:38px;justify-content:center}
 .aisec{display:flex;flex-direction:column;gap:8px}.aisec h3{margin:6px 0 0;font-size:16px}.aisec ol,.aisec ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:14px}
-.aiflow{overflow-x:auto;background:var(--card,#fff);border:1px solid var(--line,#d9dee3);border-radius:10px;padding:8px}
+.aiflow{overflow-x:auto;background:var(--panel);border:1px solid var(--line,#d9dee3);border-radius:10px;padding:8px}
 .aihmi{background:#1d2731;border-radius:12px;padding:8px;color:#e9eef2;font:13px system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;border:6px solid #3a4652;box-shadow:inset 0 0 0 1px #000}
 .aiht{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3b4a58;padding:0 2px 6px}.aiht b{font-size:15px}.aiht span{font-size:11px;color:#9fb0bf}
 .aihb{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
@@ -15888,10 +15980,10 @@ function aiCss(){if(document.getElementById("aicss"))return;const st=document.cr
 .aistt{position:absolute;left:8px;right:8px;bottom:6px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}.aistt span{background:rgba(255,255,255,.9);border:1px solid #cdd4da;border-radius:6px;padding:2px 8px;font-size:12px}.aistt .al{background:#c0392b;color:#fff;border-color:#c0392b;font-weight:700}.aistt .wn{background:#fff4d6;border-color:#e6b84a}
 .aipt{display:flex;gap:2px;padding:4px 6px 0;background:#cfd6dc}.aipt button{flex:1;border:0;border-radius:8px 8px 0 0;padding:8px 4px;font:600 13px system-ui;background:#b9c2ca;color:#26323d}.aipt button.on{background:#fff;color:#0d3a66}
 .aipn{flex:1;min-height:0;overflow:auto;background:#fff;padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}.aipn.lad{padding:0;overflow:hidden}
-.aiio{width:100%;border-collapse:collapse;font-size:12px}.aiio td{border-bottom:1px solid #e3e7eb;padding:3px 4px}.aiio td:first-child{font:700 12px ui-monospace,monospace;width:52px}.aiio i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c5ccd2}.aiio i.on{background:#2ecc71}
-.aires{display:flex;flex-direction:column;gap:6px}.aires>div{border:1px solid var(--line,#d9dee3);border-radius:10px;padding:8px 10px;background:var(--card,#fff)}.aires h4{margin:0 0 4px;font-size:14px;display:flex;gap:6px;align-items:center}
-.aires ul{margin:0;padding-left:18px;font-size:13px}.aires li.ok::marker{content:"✓ ";color:#1e8e4e}.aires li.ng::marker{content:"✗ ";color:#c0392b}.aires li.ng{color:#b03a2e}
-.aitag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:#e3e7eb}.aitag.ok{background:#d8f3e3;color:#1e6e42}.aitag.ng{background:#fde2df;color:#a23224}
+.aiio{width:100%;border-collapse:collapse;font-size:12px}.aiio td{border-bottom:1px solid var(--line);padding:3px 4px}.aiio td:first-child{font:700 12px ui-monospace,monospace;width:52px}.aiio i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c5ccd2}.aiio i.on{background:#2ecc71}
+.aires{display:flex;flex-direction:column;gap:6px}.aires>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}.aires h4{margin:0 0 4px;font-size:14px;display:flex;gap:6px;align-items:center}
+.aires ul{margin:0;padding-left:18px;font-size:13px}.aires li.ok::marker{content:"✓ ";color:#1e8e4e}.aires li.ng::marker{content:"✗ ";color:#c0392b}.aires li.ng{color:var(--bad)}
+.aitag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:#e3e7eb;color:#15202a}.aitag.ok{background:#d8f3e3;color:#1e6e42}.aitag.ng{background:#fde2df;color:#a23224}
 
 .aiws{background:#2c3236;color:#e8ecee}.aiwt{background:#1f2427;border-bottom:1px solid #3d4448}.aiwt b{color:#f0c040}.aiwt .sub{color:#9aa6ab!important}
 .aiwt .chip{background:#2c3236;color:#e8ecee;border:1px solid #4a5257}.aiwt .chip[aria-pressed=true]{background:#f0c040;color:#1d2320;border-color:#f0c040}
@@ -15909,7 +16001,7 @@ function aiCss(){if(document.getElementById("aicss"))return;const st=document.cr
 `;document.head.appendChild(st)}
 function aiView(p){if(!AI)aiLoad();aiCss();aiStop();const V=AI_V[AI.v],T=AI.tab;
   const vs=`<div class="aivs" role="group" aria-label="과제 번호">${AI_V.map((_,i)=>`<button class="chip" data-av="${i}" aria-pressed="${i===AI.v}">${i+1}${AI.res[i]&&AI.res[i].all?" ✓":""}</button>`).join("")}</div>`;
-  const tabs=`<div class="tray">${[["q","과제"],["g","채점"],["h","설명서"]].map(([k,l])=>`<button class="chip" data-at="${k}" aria-pressed="${T===k}">${l}</button>`).join("")}<button class="chip" id="aiopen" style="background:var(--w-blue,#2f6fd6);color:#fff">실습대 열기</button></div>`;
+  const tabs=`<div class="tray">${[["q","과제"],["g","채점"],["h","설명서"]].map(([k,l])=>`<button class="chip" data-at="${k}" aria-pressed="${T===k}">${l}</button>`).join("")}<button class="chip" id="aiopen" style="background:var(--w-blue,#2f6fd6);color:var(--accent-fg)">실습대 열기</button></div>`;
   let body="";
   if(T==="q")body=`<div class="aisec"><p class="note" style="margin:0">공개문제 <b>과제 ${AI.v+1}</b>를 실고 말로 풀어 쓴 거예요. 시험시간 2시간 30분. 테스트동작과 장비시운전을 <b>한 프로그램</b>에 짜고, 창고 위치값은 <b>JOG로 직접 찾아서</b> 써요. 부가조건 1·2·3은 연속동작이 제대로 될 때만 채점해요.</p>
    <h3>테스트동작</h3><ol>${aiTstTxt(AI.v).map(t=>`<li>${t}</li>`).join("")}</ol>
@@ -16763,7 +16855,10 @@ const outDet=()=>{if(!isDet())return;de.classList.remove("v3det");pushed=false;a
   try{if(/^#[a-z0-9]{2,12}$/.test(location.hash))history.replaceState(null,"",location.pathname+location.search)}catch(e){}};
 const back=()=>{if(!isDet())return;if(!VT()){outDet();return}let bc=null;runVT(()=>{outDet();bc=document.querySelector('.cert[aria-pressed="true"]');nameCard(bc,true)},()=>nameCard(bc,false))};
 const openCard=c=>{if(!c)return;if(isDet()||!VT()){c.click();return}nameCard(c,true);runVT(()=>{nameCard(c,false);if(typeof c.onclick==="function")c.onclick();inDet()})};
-addEventListener("popstate",()=>{if(isDet())back()});
+/* 폰의 뒤로 가기: 작업 창·안내 창이 열려 있으면 종목에서 나가지 않고 그 창만 닫음 */
+const topX=()=>{const v=e=>e&&!e.hidden&&e.getClientRects().length,g=i=>document.getElementById(i),h=g("hgx");if(h){const d=g("hgxd");return v(d)?d.querySelector("[data-cx],[data-bk]"):g("hgxx")}if(v(g("plsheet")))return()=>plCloseSheet();if(v(g("rbsub")))return g("rbsubx");
+  const w=[...document.querySelectorAll(".eqws,.ws,.patm,.fmws,.aiws")].filter(v).pop();if(!w)return null;if(!w.classList.contains("eqws"))return [...w.querySelectorAll("button")].filter(b=>b.getClientRects().length).find(b=>/닫기|나가기/.test(b.getAttribute("aria-label")||"")||/^(✕|×|닫기|나가기)/.test(b.textContent.trim()))||null;const pn=[...w.querySelectorAll(".eqwspanel")].find(v);if(pn){const b=[...pn.querySelectorAll("button")].filter(b=>/^(닫기|취소|✕)$/.test(b.textContent.trim())).pop();if(b)return b}return w.querySelector('.eqwsbar button[aria-label*="닫기"]')||[...w.querySelectorAll(".eqwsbar button")].find(b=>/✕|나가기|닫기/.test(b.textContent))};
+addEventListener("popstate",()=>{if(!isDet())return;let x=null;try{x=topX()}catch(e){}if(x){typeof x==="function"?x():x.click();try{history.pushState({v3det:1},"",location.pathname+location.search+"#"+(typeof cur==="string"?cur:"c"));pushed=true}catch(e){}return}back()});
 if(typeof render==="function"){const r0=render;window.render=function(){const o=r0.apply(this,arguments);try{if(typeof cur!=="undefined"){if(lastCur!==undefined&&cur!==lastCur)inDet();else if(isDet()){dhead();rec()}lastCur=cur}if(!isDet())homeFx()}catch(e){}return o}}
 const tagC=()=>{const c=document.getElementById("certs");if(c)[...c.children].forEach((x,i)=>x.style.setProperty("--i",i))};
 const enter=()=>{tagC();icons();document.querySelectorAll(".hero .acct>*").forEach((x,i)=>x.style.setProperty("--j",i));dday();const w=document.querySelector(".wrap");de.classList.remove("v3pre");if(w){w.classList.remove("v3in");void w.offsetWidth;w.classList.add("v3in")}};
