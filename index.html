@@ -744,8 +744,11 @@ const CERTS={
 const TABS=[["sim","실습"],["quiz","퀴즈"],["order","순서"],["timer","타이머"],["notes","노트"]];
 let AUTH=null; /* {mode:"cloud"|"local", id, nick, owner} */
 const PFX=()=>AUTH?(AUTH.view?"v:"+AUTH.view.uid+":":"u:"+AUTH.id+":"):"guest:";
-const raw={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let SYNC_DIRTY=false,SYNC_BUSY=false,SYNC_AGAIN=false,SYNC_STALE=false,SYNC_UN=null,SYNC_VIS=0,SYNC_HID=0,SYNC_LAST=0,SYNC_SEQ=0,SYNC_FAIL=0,SYNC_ST="",SYNC_SEEN=0,SYNC_GAP=20000;const SYNC_ID=Math.random().toString(36).slice(2),SYNC_LIGHT=/^(cur|tab|sm|v3act|sgann_x)$|^(tm|min)_|_tab$/;
+let SAVE_BAD=false;
+function rawRoom(k,i){try{const p=PFX(),b=p+"_bk";if(i<2){const L=JSON.parse(localStorage.getItem(b)||"[]");if(k!==b&&L.length){const n=i?[]:L.slice(0,Math.floor(L.length/3));if(n.length)localStorage.setItem(b,JSON.stringify(n));else localStorage.removeItem(b);return true}return i<1}if(i===2&&k!==p+"_sb"){localStorage.removeItem(p+"_sb");return true}}catch(e){}return false}
+const raw={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){const j=JSON.stringify(v);if(j===undefined){try{localStorage.removeItem(k)}catch(e){}return true}for(let i=0;i<4;i++){try{localStorage.setItem(k,j);if(SAVE_BAD&&!/:_/.test(k))SAVE_BAD=false;return true}catch(e){if(!rawRoom(k,i))break}}
+    if(!/:_/.test(k)){const first=!SAVE_BAD;SAVE_BAD=true;if(first)try{siToast("이 기기의 저장 공간이 꽉 차서 저장하지 못했어요. 브라우저 저장 공간을 비워 주세요.")}catch(e){}}return false},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let SYNC_NOTE=false,SYNC_BIG=false,SYNC_DIRTY=false,SYNC_BUSY=false,SYNC_AGAIN=false,SYNC_STALE=false,SYNC_UN=null,SYNC_VIS=0,SYNC_HID=0,SYNC_LAST=0,SYNC_SEQ=0,SYNC_FAIL=0,SYNC_ST="",SYNC_SEEN=0,SYNC_GAP=20000;const SYNC_ID=Math.random().toString(36).slice(2),SYNC_LIGHT=/^(cur|tab|sm|v3act|sgann_x)$|^(tm|min)_|_tab$/;
 /* 항목별 바꾼 시각 (_km). 처음 쓰는 기기는 지금 있는 항목을 모두 '마지막 저장 시각'으로 잡아요 */
 const KM={p:null,m:null,get(){const p=PFX();if(this.p!==p||!this.m){this.p=p;this.m=raw.get(p+"_km",null);if(!this.m||typeof this.m!=="object"){this.m={};const ts=raw.get(p+"_ts",0);
       /* 옛 버전 앱이 새 형식 기록을 받아 둔 기기라면(__kt가 남아 있고 그 뒤로 바꾼 게 없음): 그때 못 풀어 둔 항목(__z)을 지금 풀고 시각표도 이어받아요.
@@ -770,14 +773,17 @@ function merge3(b,m,t,d,pick){const B=cj(b),M=cj(m),T=cj(t);if(M===T||T===B)retu
 const noteMix=(a,c)=>{const sig=n=>n&&n.t+"|"+n.d,seen=new Set(c.map(sig));return[...a.filter(n=>n&&!seen.has(sig(n))),...c].slice(0,200)};
 /* 지난 기록: 덮이거나 크게 줄어들기 전 모습을 이 기기에 보관 (서버로는 안 보냄) */
 function bkAdd(k,v,why){try{if(!v||!k||k[0]==="_"||(AUTH&&AUTH.view)||v.length>300000||jw(jp(v))<5)return;const key=PFX()+"_bk";let L=raw.get(key,[]);if(!Array.isArray(L))L=[];L=L.filter(x=>!(x.k===k&&x.v===v));L.unshift({k,v,t:Date.now(),why:why||""});
-    const n={};L=L.filter(x=>(n[x.k]=(n[x.k]||0)+1)<=8);let z=0;L=L.filter(x=>(z+=x.v.length)<900000);
+    const n={};L=L.filter(x=>(n[x.k]=(n[x.k]||0)+1)<=20);let z=0;L=L.filter(x=>(z+=x.v.length)<900000);
     while(L.length){try{localStorage.setItem(key,JSON.stringify(L));break}catch(e){L=L.slice(0,Math.floor(L.length/2))}}}catch(e){}}
+const BKT={};
+const bkOn=k=>/^(gx_|sf2|plc_|ai_lad|eqm$|el_hw|em_hw|em_code|semi_hw|k1v2|exg|exq|lt$|mi$)/.test(k)&&!/^gx_.*c$/.test(k);
+function bkAuto(k,v,why){if(!v||!bkOn(k))return;const f=PFX()+k;if(BKT[f]===undefined)BKT[f]=((raw.get(PFX()+"_bk",[])||[]).find(x=>x&&x.k===k)||{t:0}).t;if(Date.now()-BKT[f]<600000)return;BKT[f]=Date.now();bkAdd(k,v,why)}
 const BM={};
 const store={get(k,d){const f=PFX()+k;BM[f]=lsg(f);return raw.get(f,d)},
   set(k,v){const f=PFX()+k;if(k[0]==="_"){raw.set(f,v);return}const c=lsg(f),b=BM[f],nv=JSON.stringify(v);BM[f]=nv;if(nv===c)return;let w=v;
     if(b!==undefined&&b!==c&&c!==null){const C=jp(c);if(/^notes_/.test(k)&&Array.isArray(v)&&Array.isArray(C)){const had=new Set((jp(b)||[]).map(n=>n&&n.t+"|"+n.d));w=noteMix(v,C.filter(n=>n&&!had.has(n.t+"|"+n.d)))}
       else w=merge3(jp(b),v,C,mDepth(k),(m,t)=>{if(jw(t)>=5)bkAdd(k,c,"다른 기기 기록");return m})}
-    else if(c!==null&&!/^(tm|min)_/.test(k)){const a=jw(jp(c));if(a>=12&&jw(v)<a*.4)bkAdd(k,c,"크게 줄기 전")}
+    else if(c!==null&&!/^(tm|min)_/.test(k)){const a=jw(jp(c));if(a>=12&&jw(v)<a*.4)bkAdd(k,c,"크게 줄기 전");else bkAuto(k,c,"자동 보관")}
     raw.set(f,w);KM.touch(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()},
   del(k){const f=PFX()+k;bkAdd(k,lsg(f),"지우기 전");BM[f]=null;raw.del(f);KM.kill(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()}};
 /* 같은 기기의 다른 탭이 시각표를 바꾸면 다시 읽어요 */
@@ -5070,6 +5076,9 @@ function acErr(e){const c=(e&&e.code)||"";return /wrong-password|invalid-credent
 async function acReauth(pw){const F=window.FB,u=F.auth.currentUser;if(!u)throw{code:"no-user"};await F.reauthenticateWithCredential(u,F.EmailAuthProvider.credential(u.email,pw));return u}
 const BKN=[[/^gx_.*c$/,"래더 코멘트"],[/^gx_b$/,"스마트공장기능사 · 편집하던 래더"],[/^gx_i$/,"스마트공장산업기사 · 편집하던 래더"],[/^sf2$/,"스마트공장기능사 · PLC 래더와 티칭"],[/^sf2i$/,"스마트공장산업기사 · PLC 래더와 티칭"],[/plc_lad/,"래더 익히기 · 래더"],[/plc_semi/,"반도체설비보전 · 래더"],[/plc_v1/,"자동화설비기능사 · 래더"],[/^(gx_)?ai/,"자동화설비산업기사 · 래더"],[/^sf/,"스마트공장 작업"],[/^eq/,"설비보전 작업"],[/^el_/,"전기 작업"],[/^em_/,"임베디드 작업"],[/^(ex|k1)/,"전자 작업"],[/^semi/,"반도체설비보전 작업"],[/^lt$/,"선반 프로그램"],[/^mi$/,"밀링 프로그램"],[/^notes_/,"노트"]];
 function bkInfo(x){const v=jp(x.v)||{},n=r=>(r||[]).filter(i=>i&&((i.o&&i.o.ad)||(i.out&&i.out.ad))).length;let c=0;if(v.rows)c=n(v.rows);else if(v.lad)c=n(v.lad);else if(v.progs)for(const k in v.progs)c+=n(v.progs[k]);else if(Array.isArray(v))c=n(v);return c?`출력 ${c}줄`:Math.max(1,Math.round(x.v.length/1024))+"KB"}
+function syncSay(){const el=document.getElementById("acsy");if(!el)return;const l=raw.get(PFX()+"_ls",0),w=l?new Date(l).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}):"";
+  el.textContent=SAVE_BAD?"이 기기의 저장 공간이 꽉 찼어요. 브라우저 저장 공간을 비워 주세요.":SYNC_BIG?"기록이 너무 커서 서버에 못 올릴 수 있어요. 노트를 조금 지워 주세요.":SYNC_DIRTY?(SYNC_FAIL?"아직 서버에 못 올렸어요. 이 기기에는 저장돼 있고, 인터넷이 되면 다시 올려요.":"방금 바꾼 것을 곧 올려요.")+(w?" 마지막 저장: "+w:""):l?"모두 저장됐어요. 마지막 저장: "+w:"아직 서버에 저장한 적이 없어요."}
+setInterval(()=>{const b=document.getElementById("acsyb");if(b&&!b.disabled)syncSay()},2000);
 function bkList(el){const L=raw.get(PFX()+"_bk",[]);el.innerHTML=L.length?L.map((x,i)=>`<div class="bkr" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc((BKN.find(b=>b[0].test(x.k))||[0,"작업 기록"])[1])}</b><p class="sub" style="margin:0">${new Date(x.t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})} · ${bkInfo(x)}${x.why?" · "+esc(x.why):""}</p></div><button class="btn" data-bk="${i}">되돌리기</button></div>`).join(""):`<p class="sub" style="margin:0">아직 보관된 기록이 없어요.</p>`;
   el.querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent="한 번 더 누르면 바뀌어요";return}bkBack(L[+b.dataset.bk])})}
 function bkBack(x){if(!x)return;const f=PFX()+x.k,c=lsg(f);bkAdd(x.k,c,"되돌리기 전");try{localStorage.setItem(f,x.v)}catch(e){siToast("저장 공간이 모자라서 되돌리지 못했어요.");return}KM.touch(x.k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;const go=()=>location.reload();if(typeof FBU!=="undefined"&&FBU)Promise.race([pushCloud(),new Promise(r=>setTimeout(r,4000))]).then(go,go);else go()}
@@ -5079,6 +5088,7 @@ function openAcct(){if(typeof FBU==="undefined"||!FBU)return;const old=$("#acct-
  <div class="acbody">
   <section class="accard"><h3>내 정보</h3><dl class="acdl"><dt>닉네임</dt><dd>${esc(me.nick||"-")}</dd><dt>이메일</dt><dd>${esc(FBU.email||"-")}</dd>${jd>1e12?`<dt>가입일</dt><dd>${new Date(jd).toLocaleDateString("ko-KR")}</dd>`:""}</dl><button class="btn" id="acout">로그아웃</button></section>
   <section class="accard"><h3>앱으로 설치</h3>${siStandalone()?`<p class="sub" style="margin:0">지금 앱으로 쓰고 있어요 ✓</p>`:`<p class="sub" style="margin:0">홈 화면에 실고 아이콘을 만들어서 주소창 없이 앱처럼 열어요.</p><button class="btn pri" id="acinst">설치하기</button>`}</section>
+  <section class="accard"><h3>서버 저장</h3><p class="sub" id="acsy" role="status" style="margin:0"></p><button class="btn" id="acsyb">지금 저장하기</button></section>
   <section class="accard"><h3>지난 기록</h3><p class="sub" style="margin:0">다른 기기 기록과 합쳐지거나 래더를 모두 지우기 전 모습을 이 기기에 보관해요. 골라서 되돌릴 수 있어요.</p><button class="btn" id="acbk">지난 기록 보기</button><div id="acbkl"></div></section>
   <section class="accard"><h3>비밀번호 바꾸기</h3>
    <input class="gin" id="acp0" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
@@ -5095,7 +5105,7 @@ function openAcct(){if(typeof FBU==="undefined"||!FBU)return;const old=$("#acct-
  </div>`;
  document.body.appendChild(d);document.body.style.overflow="hidden";
  if(!jd)F.getDoc(F.doc(F.db,"users",FBU.uid)).then(x=>{const j=x.exists()&&x.data().joinedAt;const dl=d.querySelector(".acdl");if(j>1e12&&dl)dl.insertAdjacentHTML("beforeend",`<dt>가입일</dt><dd>${new Date(j).toLocaleDateString("ko-KR")}</dd>`)}).catch(()=>{});
- const close=()=>{d.remove();document.body.style.overflow=""};$("#acx").onclick=close;$("#acbk").onclick=()=>bkList($("#acbkl"));$("#acout").onclick=()=>{close();logout()};const ai=$("#acinst");if(ai)ai.onclick=siInstallGo;
+ const close=()=>{d.remove();document.body.style.overflow=""};$("#acx").onclick=close;$("#acbk").onclick=()=>bkList($("#acbkl"));syncSay();$("#acsyb").onclick=async()=>{const b=$("#acsyb");b.disabled=true;$("#acsy").textContent="저장하는 중이에요.";for(let i=0;i<80&&SYNC_BUSY;i++)await new Promise(r=>setTimeout(r,250));SYNC_DIRTY=true;await pushCloud();b.disabled=false;syncSay()};$("#acout").onclick=()=>{close();logout()};const ai=$("#acinst");if(ai)ai.onclick=siInstallGo;
  $("#acpgo").onclick=async()=>{const p0=$("#acp0").value,p1=$("#acp1").value,p2=$("#acp2").value,m=$("#acpm");m.style.color="";
   if(!p0)return m.textContent="지금 비밀번호를 적어 주세요.";if(p1.length<6)return m.textContent="새 비밀번호는 6자리 이상이에요.";if(p1!==p2)return m.textContent="새 비밀번호 두 개가 달라요.";if(p1===p0)return m.textContent="지금이랑 다른 비밀번호로 해 주세요.";
   const b=$("#acpgo");b.disabled=true;m.textContent="바꾸는 중...";
@@ -7635,13 +7645,17 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 /* Firestore는 '배열 속 배열'을 못 받아요. 래더의 병렬 가지, 설비보전 배선처럼 그런 모양이 든 항목이 하나라도 있으면 저장이 통째로 실패했어요.
    그런 항목은 글자로 바꿔 data.__z 에 담아요. 문서 모양은 예전 그대로({data,updatedAt})라서 옛 버전 앱도 나머지 항목은 그대로 읽어요 */
 const syncNest=(v,dp)=>{dp=dp||0;if(dp>14)return true;if(Array.isArray(v)){for(const x of v)if(Array.isArray(x)||syncNest(x,dp+1))return true;return false}if(v&&typeof v==="object"){for(const k in v)if(!k||/^__.*__$/.test(k)||syncNest(v[k],dp+1))return true}return false};
-function syncPack(d,km,by,now){const o={},z={};for(const k in d){if(!k||k[0]==="_")continue;if(syncNest(d[k]))z[k]=JSON.stringify(d[k]);else o[k]=d[k]}const K={};for(const k in (km||{})){if(k&&k[0]!=="_"&&typeof km[k]==="number")K[k]=km[k]}o.__z=z;o.__km=K;o.__kt=now;o.__by=by;return{data:o,updatedAt:now}}
+function syncPack(d,km,by,now,rev){const o={},z={};for(const k in d){if(!k||k[0]==="_")continue;if(syncNest(d[k]))z[k]=JSON.stringify(d[k]);else o[k]=d[k]}const K={};for(const k in (km||{})){if(k&&k[0]!=="_"&&typeof km[k]==="number")K[k]=km[k]}o.__z=z;o.__km=K;if(rev)o.__rev=rev;o.__kt=now;o.__by=by;return{data:o,updatedAt:now}}
 function syncUnpack(b){const R={},D=(b&&b.data)||{},ok=!!b&&D.__kt===b.updatedAt;for(const k in D)if(k&&k[0]!=="_")R[k]=D[k];
   /* __z·__km 은 새 버전이 방금 쓴 문서일 때만 믿어요 (옛 버전 앱이 다시 올린 문서에는 낡은 사본이 섞여 있을 수 있음) */
   if(ok&&D.__z&&typeof D.__z==="object")for(const k in D.__z){try{R[k]=JSON.parse(D.__z[k])}catch(e){}}
   return{R,km:ok&&D.__km&&typeof D.__km==="object"?D.__km:null}}
 /* 다른 기기에서 저장한 것과 합치기: 항목마다 더 나중에 바꾼 쪽을 남겨요. 노트는 두 기기에서 다 고쳤으면 양쪽 것을 모아요.
    시각이 음수면 '지운 항목'이에요. 값이 안 온 항목은 (지웠다는 표시가 없으면) 건드리지 않아요 */
+const syncRev=b=>+(b&&b.data&&b.data.__rev)||0;
+/* 받은 소식을 합쳐도 되는지: 기기에 남은 사본이거나, 내가 이미 본 것보다 옛것이면 버림 */
+function syncTake(sn){if(!sn||!sn.exists()||(sn.metadata&&(sn.metadata.fromCache||sn.metadata.hasPendingWrites)))return null;const b=sn.data(),r=syncRev(b),f=PFX()+"_rev";if(r&&r<raw.get(f,0))return null;const m=syncMerge(b);if(r)raw.set(f,r);return m}
+function syncTell(){if(!SYNC_NOTE)return;SYNC_NOTE=false;try{siToast("두 기기의 기록이 달랐어요. 쓰지 않은 쪽은 내 계정 > 지난 기록에 있어요.")}catch(e){}}
 function syncMerge(b){const p=PFX(),lkm=KM.get(),U=syncUnpack(b),R=U.R,rkm=U.km,rts=(b&&b.updatedAt)||0,S=raw.get(p+"_sb",null)||{};let ch=0,heavy=false,ahead=false;const now=Date.now();
   const ks=new Set([...Object.keys(R),...Object.keys(rkm||{}),...Object.keys(lkm)]),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   for(const k of ks){if(!k||k[0]==="_")continue;const lraw=lsg(p+k);let lv=+lkm[k]||0;if(lv>0&&lraw===null){lv=0;delete lkm[k]}
@@ -7658,9 +7672,9 @@ function syncMerge(b){const p=PFX(),lkm=KM.get(),U=syncUnpack(b),R=U.R,rkm=U.km,
     if(/^notes_/.test(k)&&Array.isArray(th)&&Array.isArray(mine)&&!(sb&&(cj(mine)===cj(bs)||cj(th)===cj(bs)))){put(noteMix(mine,th),now);ahead=true;S[k]=th;continue}
     /* 둘 다 바뀐 부분: 마지막으로 같았던 때를 모르면 작업이 더 많이 든 쪽, 알면 나중에 바꾼 쪽. 텅 빈 쪽은 이기지 못함 */
     const wm=jw(mine),wt=jw(th),newer=lt>=rt,side=sb?newer:(Math.abs(wm-wt)>1e-9?wm>wt:newer);let lost=false;
-    const r=merge3(bs,mine,th,mDepth(k),(m,t)=>{const a=jw(m),c=jw(t);let me=side;if(typeof m==="object"||typeof t==="object"||a>3||c>3){me=!a!==!c?!!a:sb?newer:a!==c?a>c:newer;if(me?c>=5:a>=5)lost=true}return me?m:t});
-    if(lost){if(cj(r)!==cj(mine))bkAdd(k,lraw,"이 기기의 기록");if(cj(r)!==cj(th))bkAdd(k,JSON.stringify(th),"다른 기기 기록")}
-    else if(wm>=12&&jw(r)<wm*.4)bkAdd(k,lraw,"크게 줄기 전");
+    const r=merge3(bs,mine,th,mDepth(k),(m,t)=>{const a=jw(m),c=jw(t);let me=side;if(typeof m==="object"||typeof t==="object"||a>3||c>3){me=!a!==!c?!!a:sb||(/^gx_/.test(k)&&Math.max(lt,rt)>1798792800000&&Math.min(a,c)>=5)?newer:a!==c?a>c:newer;if(me?c>=5:a>=5)lost=true}return me?m:t});
+    if(lost){SYNC_NOTE=true;if(cj(r)!==cj(mine))bkAdd(k,lraw,"이 기기의 기록");if(cj(r)!==cj(th))bkAdd(k,JSON.stringify(th),"다른 기기 기록")}
+    else if(wm>=12&&jw(r)<wm*.4)bkAdd(k,lraw,"크게 줄기 전");else if(cj(r)!==cj(mine))bkAuto(k,lraw,"다른 기기 것을 받기 전");
     const sameT=cj(r)===cj(th);put(r,sameT?rt||1:now);S[k]=th;if(!sameT)ahead=true}
   raw.set(p+"_km",lkm);raw.set(p+"_sb",S);if(rts>raw.get(p+"_ts",0))raw.set(p+"_ts",rts);return{ch,heavy,ahead}}
 /* 받아 온 기록이 지금 화면에 이미 올라와 있는 것과 다를 수 있어서, 방해되지 않을 때 화면을 새로 불러요 */
@@ -7674,21 +7688,20 @@ function syncReloadIfSafe(){if(!SYNC_STALE||!AUTH||AUTH.view)return;const just=S
 /* 저장이 안 되면 20초, 40초, 80초… 최대 10분 간격으로 다시 해 봐요 */
 function syncRetry(){SYNC_FAIL++;SYNC_DIRTY=true;scheduleSync()}
 async function pushCloud(){if(!FBU||!AUTH||AUTH.view)return;if(SYNC_BUSY){SYNC_AGAIN=true;return}SYNC_BUSY=true;SYNC_LAST=Date.now();const F=window.FB,ref=F.doc(F.db,"users",FBU.uid,"app","state");
-  try{let sn;try{sn=await F.getDoc(ref)}catch(e){/* 인터넷이 안 되면 덮어쓰지 않고 나중에 다시 */syncRetry();return}
-    /* 서버에 못 닿으면 기기에 남아 있던 사본이 대신 와요(fromCache). 그걸 믿고 덮어쓰지 않아요 */
-    if(sn&&sn.metadata&&sn.metadata.fromCache){syncRetry();return}
-    if(sn&&sn.exists()){const m=syncMerge(sn.data());if(m.ch)syncApplied(m.heavy)}
-    const seq=SYNC_SEQ,d=myKeys(),km=d._km||{};for(const k in d)if(k[0]==="_")delete d[k];const now=Date.now(),st=statsOf(d),sj=JSON.stringify(st);
-    await F.setDoc(ref,syncPack(d,km,SYNC_ID,now));raw.set(PFX()+"_sb",d);if(SYNC_SEQ===seq)SYNC_DIRTY=false;SYNC_FAIL=0;raw.set(PFX()+"_ls",now);
+  try{const P0=PFX();let seq,d,now,st,sj,rev,hv=0,chg=0;
+    const done=F.runTransaction(F.db,async tx=>{const sn=await tx.get(ref);if(PFX()!==P0)throw new Error("moved");const b=sn.exists()?sn.data():null;if(b){const m=syncMerge(b);if(m.ch){chg=1;hv=hv||m.heavy}}
+      seq=SYNC_SEQ;d=myKeys();const km=d._km||{};rev=Math.max(syncRev(b),+d._rev||0)+1;for(const k in d)if(k[0]==="_")delete d[k];now=Date.now();const pk=syncPack(d,km,SYNC_ID,now,rev);tx.set(ref,pk);SYNC_BIG=JSON.stringify(pk).length>900000}).then(()=>{
+      if(rev<raw.get(P0+"_rev",0))return;raw.set(P0+"_sb",d);raw.set(P0+"_rev",rev);raw.set(P0+"_ls",now);if(SYNC_SEQ===seq&&PFX()===P0)SYNC_DIRTY=false;SYNC_FAIL=0});
+    await Promise.race([done,new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),20000))]);if(PFX()!==P0)return;if(chg)syncApplied(hv);syncTell();st=statsOf(d);sj=JSON.stringify(st);
     /* 회원 정보 문서(마지막 접속·기록 수)는 수가 바뀌었거나 10분이 지났을 때만 고쳐요 */
     if(sj!==SYNC_ST||now-SYNC_SEEN>600000){try{await F.updateDoc(F.doc(F.db,"users",FBU.uid),{lastSeen:now,stats:st});SYNC_ST=sj;SYNC_SEEN=now}catch(e){}}try{siVisit(FBU.uid)}catch(e){}}
   catch(e){syncRetry()}finally{SYNC_BUSY=false;if(SYNC_AGAIN){SYNC_AGAIN=false;scheduleSync()}}}
-async function pullCloud(){const F=window.FB;try{KM.drop();const sn=await F.getDoc(F.doc(F.db,"users",FBU.uid,"app","state"));if(!sn.exists()){SYNC_DIRTY=true;return}if(syncMerge(sn.data()).ahead)SYNC_DIRTY=true}catch(e){}}
-async function syncPull(){if(!FBU||!AUTH||AUTH.view)return;try{const F=window.FB,sn=await F.getDoc(F.doc(F.db,"users",FBU.uid,"app","state"));if(sn.exists()){const m=syncMerge(sn.data());if(m.ch)syncApplied(m.heavy);if(m.ahead){SYNC_DIRTY=true;scheduleSync()}}}catch(e){}}
+async function pullCloud(){const F=window.FB;try{KM.drop();const sn=await F.getDoc(F.doc(F.db,"users",FBU.uid,"app","state"));if(!sn.exists()){if(!(sn.metadata&&sn.metadata.fromCache))SYNC_DIRTY=true;return}const m=syncTake(sn);if(!m||m.ahead)SYNC_DIRTY=true;setTimeout(syncTell,2500)}catch(e){SYNC_DIRTY=true}}
+async function syncPull(){if(!FBU||!AUTH||AUTH.view)return;try{const F=window.FB,sn=await F.getDoc(F.doc(F.db,"users",FBU.uid,"app","state"));const m=syncTake(sn);if(m){if(m.ch)syncApplied(m.heavy);syncTell();if(m.ahead){SYNC_DIRTY=true;scheduleSync()}}}catch(e){}}
 /* 다른 기기가 올리면 바로 받아 와요 */
 function stopSync(){if(SYNC_UN){try{SYNC_UN()}catch(e){}}SYNC_UN=null;SYNC_ST="";SYNC_SEEN=0;SYNC_FAIL=0;SYNC_LAST=0}
 function startSync(){stopSync();if(!FBU||!AUTH||AUTH.mode!=="cloud")return;const F=window.FB;
-  try{SYNC_UN=F.onSnapshot(F.doc(F.db,"users",FBU.uid,"app","state"),sn=>{try{if(!AUTH||AUTH.view||!sn.exists()||(sn.metadata&&sn.metadata.hasPendingWrites))return;const b=sn.data();if(!b||(b.data&&b.data.__by===SYNC_ID))return;const m=syncMerge(b);if(m.ch)syncApplied(m.heavy);if(m.ahead){SYNC_DIRTY=true;scheduleSync()}}catch(e){}},()=>{})}catch(e){}
+  try{SYNC_UN=F.onSnapshot(F.doc(F.db,"users",FBU.uid,"app","state"),sn=>{try{if(!AUTH||AUTH.view||!sn.exists()||(sn.metadata&&sn.metadata.hasPendingWrites))return;const b=sn.data();if(!b||(b.data&&b.data.__by===SYNC_ID))return;const m=syncTake(sn);if(!m)return;syncTell();if(m.ch)syncApplied(m.heavy);if(m.ahead){SYNC_DIRTY=true;scheduleSync()}}catch(e){}},()=>{})}catch(e){}
   if(SYNC_DIRTY)scheduleSync()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){SYNC_HID=Date.now();setTimeout(()=>{if(document.hidden)syncReloadIfSafe()},500)}else{const away=SYNC_HID?Date.now()-SYNC_HID:0;if(away>30000){SYNC_VIS=Date.now();syncPull()}}});
 window.addEventListener("online",()=>{SYNC_FAIL=0;SYNC_LAST=0;if(SYNC_DIRTY){clearTimeout(SYNC_T);SYNC_T=0;scheduleSync()}});setInterval(()=>{if(SYNC_STALE)syncReloadIfSafe()},60000);
@@ -7748,7 +7761,7 @@ async function enterFB(u){
   try{await F.updateDoc(F.doc(F.db,"users",u.uid),{lastSeen:Date.now()})}catch(e){}siVisit(u.uid);
   start();
 }
-async function logout(){if(AUTH&&AUTH.view){clearPrefix("v:"+AUTH.view.uid+":");AUTH.view=null;VIEWDIRTY=false;viewBar()}stopMsgs();stopSync();stopK();REFIMG.cache={};try{await pushCloud()}catch(e){}AUTH=null;K=null;S=null;await window.FB.signOut(window.FB.auth)}
+async function logout(){if(AUTH&&AUTH.view){clearPrefix("v:"+AUTH.view.uid+":");AUTH.view=null;VIEWDIRTY=false;viewBar()}stopMsgs();stopSync();stopK();REFIMG.cache={};try{await Promise.race([pushCloud(),new Promise(r=>setTimeout(r,6000))])}catch(e){}AUTH=null;K=null;S=null;await window.FB.signOut(window.FB.auth)}
 function start(){
   closeGate();K=null;S=null;Q=null;O=null;
   cur=store.get("cur","elec");if(!CERTS[cur])cur="elec";tab=store.get("tab","sim");SM=store.get("sm","pub");
@@ -7865,11 +7878,11 @@ function clearPrefix(p){try{const ks=[];for(let i=0;i<localStorage.length;i++){c
 function reloadUI(){resetState();K=null;S=null;cur=store.get("cur","elec");if(!CERTS[cur])cur="elec";tab=store.get("tab","sim");SM=store.get("sm","pub");renderAcct();render();viewBar()}
 async function enterView(m){const F=window.FB;clearTimeout(SYNC_T);SYNC_T=0;if(!AUTH.view){try{await pushCloud()}catch(e){}}else clearPrefix("v:"+AUTH.view.uid+":");
   let data={},vkm={};try{const sn=await F.getDoc(F.doc(F.db,"users",m.id,"app","state"));if(sn.exists()){const u=syncUnpack(sn.data());data=u.R;vkm=u.km||{}}}catch(e){}
-  const p="v:"+m.id+":";clearPrefix(p);Object.entries(data).forEach(([k,v])=>raw.set(p+k,v));raw.set(p+"_km",vkm);KM.drop();
+  const p="v:"+m.id+":";clearPrefix(p);Object.entries(data).forEach(([k,v])=>raw.set(p+k,v));raw.set(p+"_km",vkm);raw.set(p+"_o",data);KM.drop();
   closeAdmin();AUTH.view={uid:m.id,nick:m.nick||"회원"};VIEWDIRTY=false;VIEWMSG="";reloadUI();window.scrollTo(0,0)}
 function exitView(){if(!AUTH||!AUTH.view)return;clearPrefix("v:"+AUTH.view.uid+":");AUTH.view=null;VIEWDIRTY=false;reloadUI()}
-async function saveView(){const F=window.FB,v=AUTH&&AUTH.view;if(!v)return;const d=myKeys(),vkm=d._km||{};delete d._ts;delete d._km;delete d._ls;const vst=statsOf(d);VIEWMSG="저장 중...";viewBar();
-  try{const ts=Date.now();await F.setDoc(F.doc(F.db,"users",v.uid,"app","state"),syncPack(d,vkm,"view",ts));
+async function saveView(){const F=window.FB,v=AUTH&&AUTH.view;if(!v)return;const d=myKeys(),vkm=d._km||{};const vo=d._o||{};for(const k in d)if(k[0]==="_")delete d[k];let vst=statsOf(d);VIEWMSG="저장 중...";viewBar();
+  try{const ts=Date.now();const vr=F.doc(F.db,"users",v.uid,"app","state");let out;await F.runTransaction(F.db,async tx=>{const sn=await tx.get(vr),b=sn.exists()?sn.data():null,U=syncUnpack(b),km={...(U.km||{})};out={};for(const k of new Set([...Object.keys(U.R),...Object.keys(d)])){const had=Object.prototype.hasOwnProperty.call(d,k),r=merge3(vo[k],had?d[k]:undefined,U.R[k],mDepth(k),m=>m);if(r===undefined){km[k]=-ts;continue}out[k]=r;if(cj(r)!==cj(U.R[k]))km[k]=ts;else if(!km[k])km[k]=+vkm[k]||(b&&b.updatedAt)||1}tx.set(vr,syncPack(out,km,"view",ts,syncRev(b)+1))});raw.set(PFX()+"_o",d);vst=statsOf(out);
     try{await F.updateDoc(F.doc(F.db,"users",v.uid),{stats:vst})}catch(e){}
     raw.set(PFX()+"_ts",ts);VIEWDIRTY=false;VIEWMSG="저장했어요 ✓ 친구가 다음에 앱을 열면 반영돼요"}
   catch(e){VIEWMSG="저장 실패. 인터넷 확인하고 다시 눌러 주세요"}viewBar()}
@@ -16640,10 +16653,10 @@ boot();
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,deleteUser,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{initializeFirestore,persistentLocalCache,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyA2QZzcbqoR_kTeneZm7VQ_ihvOTFonpgY",authDomain:"silgi-workbench-b23f7.firebaseapp.com",projectId:"silgi-workbench-b23f7",storageBucket:"silgi-workbench-b23f7.firebasestorage.app",messagingSenderId:"196884099191",appId:"1:196884099191:web:3b438fe6a89c8913da5672"});
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(app,{})}
-window.FB={auth:getAuth(app),db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,deleteUser,EmailAuthProvider,reauthenticateWithCredential,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot};
+window.FB={auth:getAuth(app),db,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,deleteUser,EmailAuthProvider,reauthenticateWithCredential,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,runTransaction};
 window.dispatchEvent(new Event("fb-ready"));
 </script>
 <!-- ===== 실고 UI v3: 정돈된 화면 (색은 그대로) ===== -->
