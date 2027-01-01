@@ -755,7 +755,31 @@ const KM={p:null,m:null,get(){const p=PFX();if(this.p!==p||!this.m){this.p=p;thi
       try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(p)&&k.length>p.length&&k[p.length]!=="_"){const n=k.slice(p.length);this.m[n]=same&&okm[n]>0?okm[n]:ts}}}catch(e){}
       ["__z","__km","__kt","__by"].forEach(x=>raw.del(p+x));raw.set(p+"_km",this.m)}}return this.m},
   touch(k){if(!k||k[0]==="_")return;const m=this.get();m[k]=Date.now();raw.set(this.p+"_km",m)},kill(k){if(!k||k[0]==="_")return;const m=this.get();m[k]=-Date.now();raw.set(this.p+"_km",m)},drop(){this.p=null;this.m=null}};
-const store={get(k,d){return raw.get(PFX()+k,d)},set(k,v){raw.set(PFX()+k,v);if(k[0]!=="_"){KM.touch(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()}},del(k){raw.del(PFX()+k);KM.kill(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()}};
+const jp=s=>{try{return s==null?undefined:JSON.parse(s)}catch(e){return undefined}},lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+/* 이름 순서와 상관없이 같은 내용인지 보기 */
+const cj=v=>v===undefined?"~":JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,i)=>(o[i]=x[i],o),{}):x);
+/* 작업이 얼마나 들어 있는지: 빈칸(null·0·빈 글자)은 세지 않음 */
+const jw=v=>{if(!v)return 0;if(typeof v==="string")return 1+v.length/20;if(typeof v!=="object")return 1;let n=0;for(const k in v)n+=jw(v[k]);return n};
+const isO=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+/* 부분끼리 따로 합쳐도 되는 기록과 깊이. 나머지(부품+배선처럼 짝이 맞아야 하는 것)는 통째로 고름 */
+const mDepth=k=>/^sf2i?$|^(lt|mi)$/.test(k)?(k[0]==="s"?1:2):/^plc_/.test(k)?2:/^(si2|fm_best)$/.test(k)?1:0;
+/* b=마지막으로 같았던 것, m=내 것, t=다른 쪽. 한쪽만 바꿨으면 바꾼 쪽을 쓰고, 둘 다 바꿨으면 pick 으로 고름 */
+function merge3(b,m,t,d,pick){const B=cj(b),M=cj(m),T=cj(t);if(M===T||T===B)return m;if(M===B)return t;
+  if(d>0&&isO(m)&&isO(t)){const o={},bo=isO(b)?b:{};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const r=merge3(bo[k],m[k],t[k],d-1,pick);if(r!==undefined)o[k]=r}return o}
+  return pick(m,t)}
+const noteMix=(a,c)=>{const sig=n=>n&&n.t+"|"+n.d,seen=new Set(c.map(sig));return[...a.filter(n=>n&&!seen.has(sig(n))),...c].slice(0,200)};
+/* 지난 기록: 덮이거나 크게 줄어들기 전 모습을 이 기기에 보관 (서버로는 안 보냄) */
+function bkAdd(k,v,why){try{if(!v||!k||k[0]==="_"||(AUTH&&AUTH.view)||v.length>300000||jw(jp(v))<5)return;const key=PFX()+"_bk";let L=raw.get(key,[]);if(!Array.isArray(L))L=[];L=L.filter(x=>!(x.k===k&&x.v===v));L.unshift({k,v,t:Date.now(),why:why||""});
+    const n={};L=L.filter(x=>(n[x.k]=(n[x.k]||0)+1)<=8);let z=0;L=L.filter(x=>(z+=x.v.length)<900000);
+    while(L.length){try{localStorage.setItem(key,JSON.stringify(L));break}catch(e){L=L.slice(0,Math.floor(L.length/2))}}}catch(e){}}
+const BM={};
+const store={get(k,d){const f=PFX()+k;BM[f]=lsg(f);return raw.get(f,d)},
+  set(k,v){const f=PFX()+k;if(k[0]==="_"){raw.set(f,v);return}const c=lsg(f),b=BM[f],nv=JSON.stringify(v);BM[f]=nv;if(nv===c)return;let w=v;
+    if(b!==undefined&&b!==c&&c!==null){const C=jp(c);if(/^notes_/.test(k)&&Array.isArray(v)&&Array.isArray(C)){const had=new Set((jp(b)||[]).map(n=>n&&n.t+"|"+n.d));w=noteMix(v,C.filter(n=>n&&!had.has(n.t+"|"+n.d)))}
+      else w=merge3(jp(b),v,C,mDepth(k),(m,t)=>{if(jw(t)>=5)bkAdd(k,c,"다른 기기 기록");return m})}
+    else if(c!==null&&!/^(tm|min)_/.test(k)){const a=jw(jp(c));if(a>=12&&jw(v)<a*.4)bkAdd(k,c,"크게 줄기 전")}
+    raw.set(f,w);KM.touch(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()},
+  del(k){const f=PFX()+k;bkAdd(k,lsg(f),"지우기 전");BM[f]=null;raw.del(f);KM.kill(k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;SYNC_SEQ++;scheduleSync()}};
 /* 같은 기기의 다른 탭이 시각표를 바꾸면 다시 읽어요 */
 try{window.addEventListener("storage",e=>{try{if(e&&e.key&&KM.p&&e.key===KM.p+"_km")KM.m=null}catch(_){}})}catch(e){}
 let cur="elec", tab="sim";
@@ -5044,12 +5068,18 @@ function siDashDraw(){const S=SIDASH,box=document.getElementById("sdb");if(!S||!
 /* 1) 내 계정: 비밀번호 바꾸기 · 회원 탈퇴. Firebase는 민감한 작업 전에 '최근 로그인'을 요구해서, 현재 비밀번호로 한 번 더 확인(재인증)한 뒤 진행해요 */
 function acErr(e){const c=(e&&e.code)||"";return /wrong-password|invalid-credential|invalid-login/.test(c)?"현재 비밀번호가 맞지 않아요.":/weak-password/.test(c)?"새 비밀번호가 너무 쉬워요. 6자리 이상으로 해 주세요.":/too-many-requests/.test(c)?"너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.":/network/.test(c)?"인터넷 연결을 확인해 주세요.":/requires-recent-login/.test(c)?"보안을 위해 로그아웃 후 다시 로그인하고 해 주세요.":"처리하지 못했어요. 잠시 뒤에 다시 해 주세요."}
 async function acReauth(pw){const F=window.FB,u=F.auth.currentUser;if(!u)throw{code:"no-user"};await F.reauthenticateWithCredential(u,F.EmailAuthProvider.credential(u.email,pw));return u}
+const BKN=[[/^gx_.*c$/,"래더 코멘트"],[/^gx_b$/,"스마트공장기능사 · 편집하던 래더"],[/^gx_i$/,"스마트공장산업기사 · 편집하던 래더"],[/^sf2$/,"스마트공장기능사 · PLC 래더와 티칭"],[/^sf2i$/,"스마트공장산업기사 · PLC 래더와 티칭"],[/plc_lad/,"래더 익히기 · 래더"],[/plc_semi/,"반도체설비보전 · 래더"],[/plc_v1/,"자동화설비기능사 · 래더"],[/^(gx_)?ai/,"자동화설비산업기사 · 래더"],[/^sf/,"스마트공장 작업"],[/^eq/,"설비보전 작업"],[/^el_/,"전기 작업"],[/^em_/,"임베디드 작업"],[/^(ex|k1)/,"전자 작업"],[/^semi/,"반도체설비보전 작업"],[/^lt$/,"선반 프로그램"],[/^mi$/,"밀링 프로그램"],[/^notes_/,"노트"]];
+function bkInfo(x){const v=jp(x.v)||{},n=r=>(r||[]).filter(i=>i&&((i.o&&i.o.ad)||(i.out&&i.out.ad))).length;let c=0;if(v.rows)c=n(v.rows);else if(v.lad)c=n(v.lad);else if(v.progs)for(const k in v.progs)c+=n(v.progs[k]);else if(Array.isArray(v))c=n(v);return c?`출력 ${c}줄`:Math.max(1,Math.round(x.v.length/1024))+"KB"}
+function bkList(el){const L=raw.get(PFX()+"_bk",[]);el.innerHTML=L.length?L.map((x,i)=>`<div class="bkr" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc((BKN.find(b=>b[0].test(x.k))||[0,"작업 기록"])[1])}</b><p class="sub" style="margin:0">${new Date(x.t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})} · ${bkInfo(x)}${x.why?" · "+esc(x.why):""}</p></div><button class="btn" data-bk="${i}">되돌리기</button></div>`).join(""):`<p class="sub" style="margin:0">아직 보관된 기록이 없어요.</p>`;
+  el.querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent="한 번 더 누르면 바뀌어요";return}bkBack(L[+b.dataset.bk])})}
+function bkBack(x){if(!x)return;const f=PFX()+x.k,c=lsg(f);bkAdd(x.k,c,"되돌리기 전");try{localStorage.setItem(f,x.v)}catch(e){siToast("저장 공간이 모자라서 되돌리지 못했어요.");return}KM.touch(x.k);raw.set(PFX()+"_ts",Date.now());SYNC_DIRTY=true;const go=()=>location.reload();if(typeof FBU!=="undefined"&&FBU)Promise.race([pushCloud(),new Promise(r=>setTimeout(r,4000))]).then(go,go);else go()}
 function openAcct(){if(typeof FBU==="undefined"||!FBU)return;const old=$("#acct-m");if(old)old.remove();const F=window.FB,d=document.createElement("div");d.className="patm";d.id="acct-m";
  const me=(typeof AUTH!=="undefined"&&AUTH)||{},jd=me.joinedAt||null;
  d.innerHTML=`<div class="wsbar"><button class="btn pri" id="acx">닫기</button><b>내 계정</b></div>
  <div class="acbody">
   <section class="accard"><h3>내 정보</h3><dl class="acdl"><dt>닉네임</dt><dd>${esc(me.nick||"-")}</dd><dt>이메일</dt><dd>${esc(FBU.email||"-")}</dd>${jd>1e12?`<dt>가입일</dt><dd>${new Date(jd).toLocaleDateString("ko-KR")}</dd>`:""}</dl><button class="btn" id="acout">로그아웃</button></section>
   <section class="accard"><h3>앱으로 설치</h3>${siStandalone()?`<p class="sub" style="margin:0">지금 앱으로 쓰고 있어요 ✓</p>`:`<p class="sub" style="margin:0">홈 화면에 실고 아이콘을 만들어서 주소창 없이 앱처럼 열어요.</p><button class="btn pri" id="acinst">설치하기</button>`}</section>
+  <section class="accard"><h3>지난 기록</h3><p class="sub" style="margin:0">다른 기기 기록과 합쳐지거나 래더를 모두 지우기 전 모습을 이 기기에 보관해요. 골라서 되돌릴 수 있어요.</p><button class="btn" id="acbk">지난 기록 보기</button><div id="acbkl"></div></section>
   <section class="accard"><h3>비밀번호 바꾸기</h3>
    <input class="gin" id="acp0" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
    <input class="gin" id="acp1" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자리 이상)">
@@ -5065,7 +5095,7 @@ function openAcct(){if(typeof FBU==="undefined"||!FBU)return;const old=$("#acct-
  </div>`;
  document.body.appendChild(d);document.body.style.overflow="hidden";
  if(!jd)F.getDoc(F.doc(F.db,"users",FBU.uid)).then(x=>{const j=x.exists()&&x.data().joinedAt;const dl=d.querySelector(".acdl");if(j>1e12&&dl)dl.insertAdjacentHTML("beforeend",`<dt>가입일</dt><dd>${new Date(j).toLocaleDateString("ko-KR")}</dd>`)}).catch(()=>{});
- const close=()=>{d.remove();document.body.style.overflow=""};$("#acx").onclick=close;$("#acout").onclick=()=>{close();logout()};const ai=$("#acinst");if(ai)ai.onclick=siInstallGo;
+ const close=()=>{d.remove();document.body.style.overflow=""};$("#acx").onclick=close;$("#acbk").onclick=()=>bkList($("#acbkl"));$("#acout").onclick=()=>{close();logout()};const ai=$("#acinst");if(ai)ai.onclick=siInstallGo;
  $("#acpgo").onclick=async()=>{const p0=$("#acp0").value,p1=$("#acp1").value,p2=$("#acp2").value,m=$("#acpm");m.style.color="";
   if(!p0)return m.textContent="지금 비밀번호를 적어 주세요.";if(p1.length<6)return m.textContent="새 비밀번호는 6자리 이상이에요.";if(p1!==p2)return m.textContent="새 비밀번호 두 개가 달라요.";if(p1===p0)return m.textContent="지금이랑 다른 비밀번호로 해 주세요.";
   const b=$("#acpgo");b.disabled=true;m.textContent="바꾸는 중...";
@@ -7612,19 +7642,27 @@ function syncUnpack(b){const R={},D=(b&&b.data)||{},ok=!!b&&D.__kt===b.updatedAt
   return{R,km:ok&&D.__km&&typeof D.__km==="object"?D.__km:null}}
 /* 다른 기기에서 저장한 것과 합치기: 항목마다 더 나중에 바꾼 쪽을 남겨요. 노트는 두 기기에서 다 고쳤으면 양쪽 것을 모아요.
    시각이 음수면 '지운 항목'이에요. 값이 안 온 항목은 (지웠다는 표시가 없으면) 건드리지 않아요 */
-function syncMerge(b){const p=PFX(),lkm=KM.get(),U=syncUnpack(b),R=U.R,rkm=U.km,rts=(b&&b.updatedAt)||0,ls=raw.get(p+"_ls",0),put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};let ch=0,heavy=false,ahead=false;
-  const ks=new Set([...Object.keys(R),...Object.keys(rkm||{}),...Object.keys(lkm)]);
-  for(const k of ks){if(!k||k[0]==="_")continue;let lraw=null;try{lraw=localStorage.getItem(p+k)}catch(e){}
-    let lv=+lkm[k]||0;if(lv>0&&lraw===null){/* 시각만 남고 값이 없으면 없는 것으로 봐요 (서버 것을 지우지 않고 도로 받아 옴) */lv=0;delete lkm[k]}
-    const lt=Math.abs(lv),has=Object.prototype.hasOwnProperty.call(R,k),rv=rkm?(+rkm[k]||(has?1:0)):(has?rts:0),rt=Math.abs(rv);
-    if(k.indexOf("notes_")===0&&has&&lraw!==null&&lv>0&&rv>0&&lt>ls&&rt>ls&&lt!==rt&&Array.isArray(R[k])){let L=[];try{L=JSON.parse(lraw)||[]}catch(e){}const sig=n=>n&&(n.t+"|"+n.d),seen=new Set(R[k].map(sig)),nv=JSON.stringify([...L.filter(n=>n&&!seen.has(sig(n))),...R[k]].slice(0,200));
-      if(nv!==lraw){put(p+k,nv);ch++;heavy=true}lkm[k]=Date.now();ahead=true;continue}
-    if(rt>lt){
-      if(rv<0){if(lraw!==null){try{localStorage.removeItem(p+k)}catch(e){}ch++;heavy=true}lkm[k]=rv}
-      else if(has){const nv=JSON.stringify(R[k]);if(nv===undefined)continue;if(nv!==lraw){put(p+k,nv);ch++;if(!SYNC_LIGHT.test(k))heavy=true}lkm[k]=rv}
-      else if(lraw!==null){/* 서버에는 시각만 있고 값이 없음 → 내 것을 올려서 채워요 */lkm[k]=Date.now();ahead=true}}
-    else if(lt>rt||(lv>0&&lraw!==null&&!has))ahead=true}
-  raw.set(p+"_km",lkm);if(rts>raw.get(p+"_ts",0))raw.set(p+"_ts",rts);return{ch,heavy,ahead}}
+function syncMerge(b){const p=PFX(),lkm=KM.get(),U=syncUnpack(b),R=U.R,rkm=U.km,rts=(b&&b.updatedAt)||0,S=raw.get(p+"_sb",null)||{};let ch=0,heavy=false,ahead=false;const now=Date.now();
+  const ks=new Set([...Object.keys(R),...Object.keys(rkm||{}),...Object.keys(lkm)]),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  for(const k of ks){if(!k||k[0]==="_")continue;const lraw=lsg(p+k);let lv=+lkm[k]||0;if(lv>0&&lraw===null){lv=0;delete lkm[k]}
+    const has=own(R,k),rv=rkm?(+rkm[k]||(has?1:0)):(has?rts:0),lt=Math.abs(lv),rt=Math.abs(rv),sb=own(S,k),bs=sb?S[k]:undefined,mine=jp(lraw);
+    const put=(v,t)=>{const nv=JSON.stringify(v);if(nv===undefined)return;if(nv!==lraw&&cj(v)!==cj(mine)){try{localStorage.setItem(p+k,nv)}catch(e){return}ch++;if(!SYNC_LIGHT.test(k))heavy=true}lkm[k]=t};
+    if(!has){
+      if(rv<0&&lraw!==null&&(sb?cj(mine)===cj(bs):rt>lt)){bkAdd(k,lraw,"다른 기기에서 지움");try{localStorage.removeItem(p+k)}catch(e){}ch++;heavy=true;lkm[k]=rv;delete S[k]}
+      else if(rv<0&&lraw===null){if(rt>lt)lkm[k]=rv;delete S[k]}
+      else if(lraw!==null){if(rt>=lt)lkm[k]=now;ahead=true}
+      continue}
+    const th=R[k];
+    if(lraw===null){if(lv<0&&(sb?cj(th)===cj(bs):lt>rt)){ahead=true;continue}put(th,rt||1);S[k]=th;continue}
+    if(cj(mine)===cj(th)){lkm[k]=Math.max(lt,rt);S[k]=th;continue}
+    if(/^notes_/.test(k)&&Array.isArray(th)&&Array.isArray(mine)&&!(sb&&(cj(mine)===cj(bs)||cj(th)===cj(bs)))){put(noteMix(mine,th),now);ahead=true;S[k]=th;continue}
+    /* 둘 다 바뀐 부분: 마지막으로 같았던 때를 모르면 작업이 더 많이 든 쪽, 알면 나중에 바꾼 쪽. 텅 빈 쪽은 이기지 못함 */
+    const wm=jw(mine),wt=jw(th),newer=lt>=rt,side=sb?newer:(Math.abs(wm-wt)>1e-9?wm>wt:newer);let lost=false;
+    const r=merge3(bs,mine,th,mDepth(k),(m,t)=>{const a=jw(m),c=jw(t);let me=side;if(typeof m==="object"||typeof t==="object"||a>3||c>3){me=!a!==!c?!!a:sb?newer:a!==c?a>c:newer;if(me?c>=5:a>=5)lost=true}return me?m:t});
+    if(lost){if(cj(r)!==cj(mine))bkAdd(k,lraw,"이 기기의 기록");if(cj(r)!==cj(th))bkAdd(k,JSON.stringify(th),"다른 기기 기록")}
+    else if(wm>=12&&jw(r)<wm*.4)bkAdd(k,lraw,"크게 줄기 전");
+    const sameT=cj(r)===cj(th);put(r,sameT?rt||1:now);S[k]=th;if(!sameT)ahead=true}
+  raw.set(p+"_km",lkm);raw.set(p+"_sb",S);if(rts>raw.get(p+"_ts",0))raw.set(p+"_ts",rts);return{ch,heavy,ahead}}
 /* 받아 온 기록이 지금 화면에 이미 올라와 있는 것과 다를 수 있어서, 방해되지 않을 때 화면을 새로 불러요 */
 function syncApplied(heavy){if(!heavy)return;SYNC_STALE=true;syncReloadIfSafe()}
 function syncReloadIfSafe(){if(!SYNC_STALE||!AUTH||AUTH.view)return;const just=SYNC_VIS&&Date.now()-SYNC_VIS<6000,a=document.activeElement;
@@ -7640,8 +7678,8 @@ async function pushCloud(){if(!FBU||!AUTH||AUTH.view)return;if(SYNC_BUSY){SYNC_A
     /* 서버에 못 닿으면 기기에 남아 있던 사본이 대신 와요(fromCache). 그걸 믿고 덮어쓰지 않아요 */
     if(sn&&sn.metadata&&sn.metadata.fromCache){syncRetry();return}
     if(sn&&sn.exists()){const m=syncMerge(sn.data());if(m.ch)syncApplied(m.heavy)}
-    const seq=SYNC_SEQ,d=myKeys(),km=d._km||{};delete d._ts;delete d._km;delete d._ls;const now=Date.now(),st=statsOf(d),sj=JSON.stringify(st);
-    await F.setDoc(ref,syncPack(d,km,SYNC_ID,now));if(SYNC_SEQ===seq)SYNC_DIRTY=false;SYNC_FAIL=0;raw.set(PFX()+"_ls",now);
+    const seq=SYNC_SEQ,d=myKeys(),km=d._km||{};for(const k in d)if(k[0]==="_")delete d[k];const now=Date.now(),st=statsOf(d),sj=JSON.stringify(st);
+    await F.setDoc(ref,syncPack(d,km,SYNC_ID,now));raw.set(PFX()+"_sb",d);if(SYNC_SEQ===seq)SYNC_DIRTY=false;SYNC_FAIL=0;raw.set(PFX()+"_ls",now);
     /* 회원 정보 문서(마지막 접속·기록 수)는 수가 바뀌었거나 10분이 지났을 때만 고쳐요 */
     if(sj!==SYNC_ST||now-SYNC_SEEN>600000){try{await F.updateDoc(F.doc(F.db,"users",FBU.uid),{lastSeen:now,stats:st});SYNC_ST=sj;SYNC_SEEN=now}catch(e){}}try{siVisit(FBU.uid)}catch(e){}}
   catch(e){syncRetry()}finally{SYNC_BUSY=false;if(SYNC_AGAIN){SYNC_AGAIN=false;scheduleSync()}}}
@@ -15352,12 +15390,12 @@ const GXI={a:'<path d="M0 8H10M18 8H28M10 2V14M18 2V14" stroke="#222" fill="none
   o:'<path d="M0 8H8M20 8H28M10 2Q6 8 10 14M18 2Q22 8 18 14" stroke="#222" fill="none" stroke-width="1.6"/>',f:'<path d="M0 8H6M22 8H28M7 2H5V14H7M21 2H23V14H21" stroke="#222" fill="none" stroke-width="1.6"/>',h:'<path d="M0 8H28" stroke="#222" stroke-width="1.6"/>',v:'<path d="M14 0V16" stroke="#222" stroke-width="1.6"/>',
   dh:'<path d="M0 8H28M9 3L19 13M19 3L9 13" stroke="#222" stroke-width="1.4"/>',dv:'<path d="M14 0V16M9 3L19 13M19 3L9 13" stroke="#222" stroke-width="1.4"/>'};
 GXI.sa=GXI.a+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.sb=GXI.b+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.pd='<path d="M0 8H10M18 8H28M10 2V14M18 2V14M14 3V12M11 9L14 13L17 9" stroke="#222" fill="none" stroke-width="1.6"/>';GXI.sp=GXI.p+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';GXI.spd=GXI.pd+'<path d="M2 1V8M26 1V8" stroke="#222" stroke-width="1.6"/>';
-const GXM=[["프로젝트",[["저장","Ctrl+S","save"]]],["편집",[["실행 취소","Ctrl+Z","undo"],["다시 실행","Ctrl+Y","redo"],["잘라내기","Ctrl+X","cx"],["복사","Ctrl+C","cp"],["붙여넣기","Ctrl+V","pa"],["삭제","Delete","Del"],["행 삽입","Shift+Ins","rowIns"],["행 삭제","Shift+Del","rowDel"],["열 삽입","Ctrl+Ins","cIns"],["열 삭제","Ctrl+Del","cDel"],["덮어쓰기 ↔ 삽입","Insert","ins"],["쓰기 모드","F2","F2"]]],["찾기/치환",[["디바이스 검색","Ctrl+F","find"]]],["변환/컴파일",[["변환","F4","F4"]]],["표시",[["코멘트 표시","Ctrl+F5","cmt"],["명령어 리스트","","mn"]]],["온라인",[["PLC 쓰기","","wr"],["모니터 모드","F3","F3"],["리모트 RUN","","run1"],["리모트 STOP","","run0"]]],["디버그",[["시뮬레이션 시작/정지","","simT"],["현재값 변경","Shift+Enter","frc"]]]];
+const GXM=[["프로젝트",[["저장","Ctrl+S","save"]]],["편집",[["실행 취소","Ctrl+Z","undo"],["다시 실행","Ctrl+Y","redo"],["잘라내기","Ctrl+X","cx"],["복사","Ctrl+C","cp"],["붙여넣기","Ctrl+V","pa"],["삭제","Delete","Del"],["행 삽입","Shift+Ins","rowIns"],["행 삭제","Shift+Del","rowDel"],["전체 삭제","","clr"],["열 삽입","Ctrl+Ins","cIns"],["열 삭제","Ctrl+Del","cDel"],["덮어쓰기 ↔ 삽입","Insert","ins"],["쓰기 모드","F2","F2"]]],["찾기/치환",[["디바이스 검색","Ctrl+F","find"]]],["변환/컴파일",[["변환","F4","F4"]]],["표시",[["코멘트 표시","Ctrl+F5","cmt"],["명령어 리스트","","mn"]]],["온라인",[["PLC 쓰기","","wr"],["모니터 모드","F3","F3"],["리모트 RUN","","run1"],["리모트 STOP","","run0"]]],["디버그",[["시뮬레이션 시작/정지","","simT"],["현재값 변경","Shift+Enter","frc"]]]];
 function gxMenu(){const G=gxG();return`<div class="gxmenu" role="menubar" aria-label="메뉴">${GXM.map(([n,it],i)=>`<div class="gxmn${G.menu===n?" on":""}"><button data-gm="${n}" aria-haspopup="true" aria-expanded="${G.menu===n}">${n}</button>${G.menu===n?`<div class="gxdd${i>3?" r":""}" role="menu">${it.map(([l,k,a])=>`<button role="menuitem" data-gk="${a}"><span>${l}</span><kbd>${k}</kbd></button>`).join("")}</div>`:""}</div>`).join("")}</div>`}
 function gxTbar(){const G=gxG(),PK=["F4","sim1","sim0","F2","F5","sF5","F6","sF6","F7","F8","F9","sF9","cF9","cF10","Del","undo"],b=(k,ic,l,t)=>`<button data-gk="${k}" title="${t}"${PK.includes(k)?` class="pk${/^sim/.test(k)?" sm":""}"`:""}>${ic?`<svg viewBox="0 0 28 16">${GXI[ic]}</svg>`:""}<span>${l}</span></button>`;
   return`<div class="gxtb" role="toolbar" aria-label="래더 입력 도구">${b("F4","","F4 변환","변환 (F4)")}${G.sim?b("sim0","","■ 시뮬레이션 정지","시뮬레이션 정지"):b("sim1","","▶ 시뮬레이션 시작","변환한 래더를 바로 돌려 보기")}${b("wr","","PLC 쓰기","온라인 → PLC 쓰기")}${G.mon?b("F2","","F2 쓰기모드","쓰기 모드로 (F2)"):b("F3","","F3 모니터","모니터 모드 (F3)")}<span class="sep"></span>
    ${b("F5","a","F5","a접점")}${b("sF5","sa","sF5","병렬 a접점")}${b("F6","b","F6","b접점")}${b("sF6","sb","sF6","병렬 b접점")}${b("F7","o","F7","코일")}${b("F8","f","F8","응용 명령 (SET·RST·MOV…)")}${b("F9","h","F9","가로선 입력")}${b("sF9","v","sF9","세로선 입력 (커서 왼쪽, 아래로)")}${b("cF9","dh","cF9","가로선 삭제")}${b("cF10","dv","cF10","세로선 삭제")}${b("sF7","p","sF7","상승 펄스")}${b("sF8","pd","sF8","하강 펄스")}${b("aF7","sp","aF7","병렬 상승 펄스")}${b("aF8","spd","aF8","병렬 하강 펄스")}<span class="sep"></span>
-   ${b("Del","","삭제","커서 칸 지우기 (Delete)")}${b("rowIns","","행 삽입","행 삽입 (Shift+Ins)")}${b("rowDel","","행 삭제","행 삭제 (Shift+Del)")}${b("cIns","","열 삽입","커서 자리에 칸을 하나 넣고 뒤를 밀기 (Ctrl+Ins)")}${b("cDel","","열 삭제","커서 칸을 빼고 뒤를 당기기 (Ctrl+Del)")}<span class="sep"></span>${b("undo","","되돌리기","실행 취소 (Ctrl+Z)")}${b("redo","","다시 하기","다시 실행 (Ctrl+Y)")}${b("cp","","회로 복사","커서가 있는 회로 복사 (Ctrl+C)")}${b("pa","","붙여넣기","복사한 회로를 아래에 넣기 (Ctrl+V)")}${b("cmt","",(G.cmtOff?"코멘트 켜기":"코멘트 끄기"),"디바이스 코멘트 표시 (Ctrl+F5)")}${b("mn","","니모닉","명령어 리스트")}</div>`}
+   ${b("Del","","삭제","커서 칸 지우기 (Delete)")}${b("rowIns","","행 삽입","행 삽입 (Shift+Ins)")}${b("rowDel","","행 삭제","행 삭제 (Shift+Del)")}${b("clr","","전체 삭제","래더를 모두 지우기 (되돌리기 가능)")}${b("cIns","","열 삽입","커서 자리에 칸을 하나 넣고 뒤를 밀기 (Ctrl+Ins)")}${b("cDel","","열 삭제","커서 칸을 빼고 뒤를 당기기 (Ctrl+Del)")}<span class="sep"></span>${b("undo","","되돌리기","실행 취소 (Ctrl+Z)")}${b("redo","","다시 하기","다시 실행 (Ctrl+Y)")}${b("cp","","회로 복사","커서가 있는 회로 복사 (Ctrl+C)")}${b("pa","","붙여넣기","복사한 회로를 아래에 넣기 (Ctrl+V)")}${b("cmt","",(G.cmtOff?"코멘트 켜기":"코멘트 끄기"),"디바이스 코멘트 표시 (Ctrl+F5)")}${b("mn","","니모닉","명령어 리스트")}</div>`}
 /* 폰: 래더 아래 큰 입력 버튼 */
 function gxPad2(){const G=gxG(),b=(k,ic,l,n)=>`<button data-gk="${k}">${ic?`<svg viewBox="0 0 28 16" aria-hidden="true">${GXI[ic]}</svg>`:""}<b>${l}</b><span>${n}</span></button>`;
   return`<div class="gxpad">${G.mon?"":`<div class="gxkeys" role="toolbar" aria-label="래더 입력">${b("F5","a","F5","a접점")}${b("sF5","sa","sF5","병렬 a")}${b("F6","b","F6","b접점")}${b("sF6","sb","sF6","병렬 b")}${b("F7","o","F7","코일")}${b("F8","f","F8","SET·RST")}${b("F9","h","F9","가로선")}${b("sF9","v","sF9","세로선")}${b("cF9","dh","cF9","가로 지움")}${b("cF10","dv","cF10","세로 지움")}<button data-gk="Del"><b>삭제</b><span>접점·코일</span></button><button data-gk="undo"><b>되돌리기</b><span>한 번 전</span></button></div>`}
@@ -15413,6 +15451,7 @@ function gxDraw(){if(!GXH)GXH=GXH_SF;const el=document.getElementById(GXH.el);if
   else if(dl&&dl.t==="ln")dh=`<div class="gxdlg"><div role="dialog" aria-label="${{F9:"가로선 입력",sF9:"세로선 입력",cF9:"가로선 삭제",cF10:"세로선 삭제"}[dl.k]}"><h4>${{F9:"가로선 입력",sF9:"세로선 입력",cF9:"가로선 삭제",cF10:"세로선 삭제"}[dl.k]}</h4><div class="bd"><input id="gxin" value="${esc(dl.v)}" inputmode="numeric" autocomplete="off" aria-label="칸 수" style="max-width:120px">${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">몇 칸인지 숫자를 쳐요. 비워 두고 확인(Enter)하면 1칸이에요.</span><div class="row"><button id="gxok">확인</button><button id="gxcn">취소</button></div></div></div></div>`;
   else if(dl&&dl.t==="find")dh=`<div class="gxdlg"><div role="dialog" aria-label="디바이스 검색"><h4>디바이스 검색</h4><div class="bd"><input id="gxin" value="${esc(dl.v||G.fd||"")}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="찾을 디바이스">${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<span class="sub" style="font-size:11px">커서 다음 자리부터 찾아요.</span><div class="row"><button id="gxok">다음 찾기</button><button id="gxcn">닫기</button></div></div></div></div>`;
   else if(dl&&dl.t==="wr0")dh=`<div class="gxdlg"><div role="dialog" aria-label="온라인 데이터 조작"><h4>온라인 데이터 조작</h4><div class="bd"><span>접속 대상: ${GXH.cpu()} · <b>◉ 쓰기</b></span><div class="row" style="justify-content:flex-start"><button id="gxwsel">파라미터+프로그램</button></div><div class="gxwl"><div>${dl.sel?"☑":"☐"} 프로그램 · MAIN</div><div>${dl.sel?"☑":"☐"} 파라미터 · PLC/네트워크</div></div>${dl.err?`<span class="er">${esc(dl.err)}</span>`:""}<div class="row"><button id="gxwex">실행</button><button id="gxcn">닫기</button></div></div></div></div>`;
+  else if(dl&&dl.t==="clr")dh=`<div class="gxdlg"><div role="dialog" aria-label="전체 삭제"><h4>전체 삭제</h4><div class="bd"><div>편집 중인 래더를 모두 지울까요?<br>되돌리기로 다시 살릴 수 있어요.</div><div class="row"><button id="gxclry">모두 지우기</button><button id="gxcn">취소</button></div></div></div></div>`;
   else if(dl&&dl.t==="wrq")dh=`<div class="gxdlg"><div role="dialog" aria-label="PLC 쓰기 확인"><h4>${GXH.title()}</h4><div class="bd"><span>PLC가 <b>RUN</b> 중이에요.<br>리모트 STOP을 하고 PLC 쓰기를 할까요?</span><div class="row"><button id="gxwy">예</button><button id="gxcn">아니오</button></div></div></div></div>`;
   else if(dl&&dl.t==="wr")dh=`<div class="gxdlg"><div role="dialog" aria-label="PLC 쓰기"><h4>PLC 쓰기</h4><div class="bd"><span>프로그램(MAIN) · 파라미터</span><div class="gxbar"><i style="width:${Math.round(dl.p*100)}%"></i></div><span>${dl.p<1?"쓰는 중…":"완료"}</span></div></div></div>`;
   else if(dl&&dl.t==="done")dh=`<div class="gxdlg"><div role="dialog" aria-label="쓰기 완료"><h4>${GXH.title()}</h4><div class="bd"><span>PLC 쓰기: 완료<br>PLC가 <b>STOP</b> 상태예요. 리모트 RUN을 할까요?</span><div class="row"><button id="gxrun1">예</button><button id="gxcn">아니오</button></div></div></div></div>`;
@@ -15420,7 +15459,7 @@ function gxDraw(){if(!GXH)GXH=GXH_SF;const el=document.getElementById(GXH.el);if
   else if(dl&&dl.t==="mn")dh=`<div class="gxdlg"><div role="dialog" aria-label="니모닉"><h4>니모닉 (명령어 리스트)</h4><div class="bd"><pre style="margin:0;max-height:50vh;overflow:auto;font:12px ui-monospace,monospace;background:#fff;padding:6px;border:1px solid #c5cad1">${esc(gxMn(lad?(G.conv||[]):GXH.sample()).map((l,i)=>String(i).padStart(4," ")+"  "+l).join("\n"))}</pre><div class="row"><button id="gxcn">닫기</button></div></div></div></div>`;
   const msg=G.msg?`<div class="gxmsg ${/에러|없어요|못|안 돼|없는/.test(G.msg)?"err":""}">${esc(G.msg)}</div>`:lad&&G.mon&&!gxSame()?`<div class="gxmsg err">편집 중인 회로와 PLC 프로그램이 달라요. 변환(F4) → PLC 쓰기 후 모니터해요.</div>`:"";
   el.innerHTML=`<div class="gxbox" id="gxbox">
-   <div class="gxtop"><b>${GXH.title()} · MAIN</b>${GXH.top(lad)}<span style="flex:1"></span><button class="chip" id="gxold">간단 편집기</button>${GXH.topR()}</div>
+   <div class="gxtop"><b>${GXH.title()} · MAIN</b>${GXH.top(lad)}<span style="flex:1"></span>${lad&&!G.mon&&G.view==="main"?`<button class="chip" id="gxclr" data-gk="clr">전체 삭제</button>`:""}<button class="chip" id="gxold">간단 편집기</button>${GXH.topR()}</div>
    ${GXH.sub(lad)}
    ${lad?gxMenu():""}${lad?gxTbar():""}${msg}
    <div class="gxnavm">${[["main","MAIN"],["cmt","디바이스 코멘트"],["par","파라미터"]].map(([k,l])=>`<button data-gv="${k}" class="${G.view===k?"on":""}">${l}</button>`).join("")}</div>
@@ -15439,7 +15478,7 @@ function gxBind(el){const S=GXH.o(),G=S.gx,q=id=>document.getElementById(id);GXH
   if(q("gxrun"))q("gxrun").onclick=()=>gxRun(!GXH.isRun());
   if(q("gxrun1"))q("gxrun1").onclick=()=>{G.dlg=null;gxRun(true)};
   if(q("gxcn"))q("gxcn").onclick=()=>{G.dlg=null;gxDraw();const s=q("gxsheet");if(s)s.focus()};
-  if(q("gxok"))q("gxok").onclick=()=>gxDlgOk();
+  if(q("gxok"))q("gxok").onclick=()=>gxDlgOk();if(q("gxclry"))q("gxclry").onclick=()=>gxClrAll();
   if(q("gxin"))q("gxin").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();gxDlgOk()}else if(e.key==="Escape"){G.dlg=null;gxDraw();const s=q("gxsheet");if(s)s.focus({preventScroll:true})}else if(/^F\d+$/.test(e.key))e.preventDefault();e.stopPropagation()};
   if(q("gxsym"))q("gxsym").onchange=e=>{G.dlg.sym=e.target.value;G.dlg.v=q("gxin").value;G.dlg.err="";gxDraw()};
   if(q("gxhp"))q("gxhp").onclick=()=>{G.dlg.hp=!G.dlg.hp;G.dlg.v=q("gxin").value;gxDraw()};
@@ -15449,9 +15488,12 @@ function gxBind(el){const S=GXH.o(),G=S.gx,q=id=>document.getElementById(id);GXH
       if(G.mon||GXH.ro()){if(!GXH.ro()){G.cur={r,c};gxForce(r,c,true)}return}
       if(lk===r+","+c&&now-lt<450){G.cur={r,c};gxInput(null);lk="";return}lt=now;lk=r+","+c;G.cur={r,c};G.msg="";gxDraw();const s2=q("gxsheet");if(s2)s2.focus({preventScroll:true})};
     sh.onkeydown=e=>gxKeydown(e)}}
+const gxHas=G=>G.rows.some(r=>r.o||r.s||r.c.some(Boolean)||r.v.some(Boolean));
+function gxClrAll(){const G=gxG();G.dlg=null;gxEdit(G=>{bkAdd(G.k,JSON.stringify({rows:G.rows}),"전체 삭제");G.rows=[gxRow()];G.cur={r:0,c:0};G.msg="편집 화면을 비웠어요. 잘못 지웠으면 되돌리기를 눌러요. PLC에 쓴 래더는 다시 쓸 때까지 그대로예요."})}
 function gxAct(k){const G=gxG();G.menu=null;
   if(k==="sim1"||k==="sim0")return gxSim(k==="sim1");if(k==="hlp"){G.dlg={t:"msg",h:"사용법",b:GX_HELP};gxDraw();return}if(k==="simT")return gxSim(!G.sim);
   if(G.sim&&["F2","F4","wr"].includes(k)){G.msg=GX_LOCK;gxDraw();return}if(G.sim&&k==="F3")return;
+  if(k==="clr"){if(G.mon||GXH.ro())return gxEdit(()=>{});if(!gxHas(G)){G.msg="지울 래더가 없어요.";gxDraw();return}G.dlg={t:"clr"};gxDraw();return}
   if(k==="F4"){if(GXH.ro())return;gxConvert(false);gxDraw();return}
   if(k==="wr"){if(GXH.ro())return;gxWrite();return}
   if(k==="F3"){if(!(GXH.lad()||[]).some(r=>r.out&&r.out.ad)){G.dlg={t:"msg",h:"모니터",b:"PLC에 프로그램이 없어요. F4 변환 → PLC 쓰기부터 해요."};gxDraw();return}G.mon=true;G.msg=GXH.isRun()?"":"PLC가 STOP이에요. 아래 '원격 RUN'을 눌러야 움직여요.";gxDraw();return}
